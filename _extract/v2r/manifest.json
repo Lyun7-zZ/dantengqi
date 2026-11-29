@@ -1,0 +1,21 @@
+{
+ "schema": "gl-ai-v2r",
+ "commit": "8df816f480bf4e62143b3f73d1a1237ad5560689",
+ "levels": [
+  "easy",
+  "normal",
+  "hard",
+  "master",
+  "grandmaster",
+  "grandmasterPlus"
+ ],
+ "total": 630,
+ "pilot18": 18,
+ "pilot12": 12,
+ "units": 63,
+ "maxWallMs": 10800000,
+ "cap": 2400,
+ "scheduleHash": "28d06719f406d708863e2b7c09fe0f0150621726b66901d55422c45f644e3d0d",
+ "pilot12Hash": "0e7716212a553003750da119e10b18aa078475d0cd068fff988cc7f40ec9f022",
+ "createdAt": "2026-11-29T13:22:11.265Z"
+}

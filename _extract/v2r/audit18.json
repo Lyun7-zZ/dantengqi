@@ -1,0 +1,169 @@
+{
+ "total": 18,
+ "invalid": 0,
+ "terminal": 18,
+ "rows": [
+  {
+   "gameId": "v2-12x12-hard-grandmasterPlus-std-12x12-p0",
+   "sizeKey": "12x12",
+   "unitId": "hard-grandmasterPlus",
+   "result": "W0",
+   "plies": 163,
+   "ms": 170700,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-12x12-hard-grandmasterPlus-std-12x12-p1",
+   "sizeKey": "12x12",
+   "unitId": "hard-grandmasterPlus",
+   "result": "W1",
+   "plies": 193,
+   "ms": 181787,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-12x12-self-easy-std-12x12-p0",
+   "sizeKey": "12x12",
+   "unitId": "self-easy",
+   "result": "W0",
+   "plies": 305,
+   "ms": 50,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-12x12-self-easy-std-12x12-p1",
+   "sizeKey": "12x12",
+   "unitId": "self-easy",
+   "result": "W0",
+   "plies": 340,
+   "ms": 55,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-12x12-self-grandmasterPlus-std-12x12-p0",
+   "sizeKey": "12x12",
+   "unitId": "self-grandmasterPlus",
+   "result": "W0",
+   "plies": 133,
+   "ms": 302446,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-12x12-self-grandmasterPlus-std-12x12-p1",
+   "sizeKey": "12x12",
+   "unitId": "self-grandmasterPlus",
+   "result": "W1",
+   "plies": 251,
+   "ms": 496161,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-18x18-hard-grandmasterPlus-std-18x18-p0",
+   "sizeKey": "18x18",
+   "unitId": "hard-grandmasterPlus",
+   "result": "W0",
+   "plies": 355,
+   "ms": 401120,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-18x18-hard-grandmasterPlus-std-18x18-p1",
+   "sizeKey": "18x18",
+   "unitId": "hard-grandmasterPlus",
+   "result": "W1",
+   "plies": 511,
+   "ms": 639439,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-18x18-self-easy-std-18x18-p0",
+   "sizeKey": "18x18",
+   "unitId": "self-easy",
+   "result": "W0",
+   "plies": 581,
+   "ms": 207,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-18x18-self-easy-std-18x18-p1",
+   "sizeKey": "18x18",
+   "unitId": "self-easy",
+   "result": "W0",
+   "plies": 734,
+   "ms": 229,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-18x18-self-grandmasterPlus-std-18x18-p0",
+   "sizeKey": "18x18",
+   "unitId": "self-grandmasterPlus",
+   "result": "W1",
+   "plies": 254,
+   "ms": 643452,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-18x18-self-grandmasterPlus-std-18x18-p1",
+   "sizeKey": "18x18",
+   "unitId": "self-grandmasterPlus",
+   "result": "W1",
+   "plies": 379,
+   "ms": 785187,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-8x8-hard-grandmasterPlus-std-8x8-p0",
+   "sizeKey": "8x8",
+   "unitId": "hard-grandmasterPlus",
+   "result": "W1",
+   "plies": 156,
+   "ms": 68398,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-8x8-hard-grandmasterPlus-std-8x8-p1",
+   "sizeKey": "8x8",
+   "unitId": "hard-grandmasterPlus",
+   "result": "W0",
+   "plies": 70,
+   "ms": 79855,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-8x8-self-easy-std-8x8-p0",
+   "sizeKey": "8x8",
+   "unitId": "self-easy",
+   "result": "W1",
+   "plies": 126,
+   "ms": 20,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-8x8-self-easy-std-8x8-p1",
+   "sizeKey": "8x8",
+   "unitId": "self-easy",
+   "result": "W1",
+   "plies": 125,
+   "ms": 19,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-8x8-self-grandmasterPlus-std-8x8-p0",
+   "sizeKey": "8x8",
+   "unitId": "self-grandmasterPlus",
+   "result": "W0",
+   "plies": 93,
+   "ms": 174488,
+   "terminal": true
+  },
+  {
+   "gameId": "v2-8x8-self-grandmasterPlus-std-8x8-p1",
+   "sizeKey": "8x8",
+   "unitId": "self-grandmasterPlus",
+   "result": "W0",
+   "plies": 66,
+   "ms": 134296,
+   "terminal": true
+  }
+ ]
+}
