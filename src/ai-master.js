@@ -144,9 +144,9 @@ export function staticRaceResult(state) {
   return p === me ? "W" : "L";
 }
 
-function evalAI(state) {
+function evalAI(state, opts = {}) {
   if (state.winner !== null) {
-    if (state.winner === "draw") return 0;
+    if (state.winner === "draw") return Number(opts.drawScore ?? 0);
     return state.winner === state.turn ? AI_WIN : -AI_WIN;
   }
   const me = state.turn;
@@ -330,7 +330,7 @@ function searchAI(state, depth, alpha, beta, ctx) {
     ctx.abort = true;
     return 0;
   }
-  if (state.winner !== null || depth === 0) return evalAI(state);
+  if (state.winner !== null || depth === 0) return ctx.evalFn ? ctx.evalFn(state) : evalAI(state, { drawScore: ctx.drawScore });
 
   const cands = candidatesAI(state, ctx.candOpts ?? {});
   const scored = [];
@@ -371,6 +371,19 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
       routeCutAdded++;
     }
   }
+  // 神经 policy 先验：只补充候选，不改变搜索/评估本身。
+  let neuralAdded = 0;
+  if (Array.isArray(opts.extraCandidates) && opts.extraCandidates.length) {
+    const seen2 = new Set(cands.map((a) => (a.type === "move" ? "m:" + a.dir : "w:" + a.kind + ":" + a.c + ":" + a.r)));
+    for (const a of opts.extraCandidates) {
+      if (!a || !validateAction(state, a).ok) continue;
+      const k = a.type === "move" ? "m:" + a.dir : "w:" + a.kind + ":" + a.c + ":" + a.r;
+      if (seen2.has(k)) continue;
+      seen2.add(k);
+      cands.push(a);
+      neuralAdded++;
+    }
+  }
   const tCand = aiNow() - tCand0;
   const tOrder0 = aiNow();
   const ordered = [];
@@ -381,6 +394,10 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
     if (!r.ok) continue;
     let s = orderScore(r.state);
     if (a.type === "move") s += 0.01;
+    if (opts.neuralPrior && opts.neuralPrior.size) {
+      const pk = a.type === "move" ? "m:" + a.dir : "w:" + a.kind + ":" + a.c + ":" + a.r;
+      s += (opts.neuralPrior.get(pk) ?? 0) * Number(opts.neuralPriorWeight ?? 0);
+    }
     if (startWallBias && state.plies < startWallPlies && a.type === "wall") {
       if (a.kind === "h" && a.r >= state.rows - 3) s += startWallBias;
       else if (a.kind === "h" && a.r >= state.rows - 6) s += startWallBias * 0.4;
@@ -398,6 +415,7 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
     nodes: 0,
     abort: false,
     candOpts: opts.candOpts ?? {},
+    evalFn: typeof opts.evalFn === "function" ? opts.evalFn : null,
   };
   const repeatSet = opts.repeatSet;
   const repeatPenalty = Number(opts.repeatPenalty ?? 0);
@@ -407,6 +425,8 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
     diag.tOrder = tOrder;
     diag.candidateCount = cands.length;
     diag.routeCutAdded = routeCutAdded;
+    diag.neuralAdded = neuralAdded;
+    diag.neuralPriorSize = opts.neuralPrior ? opts.neuralPrior.size : 0;
     diag.searchedCount = ordered.length;
   }
   let best = ordered[0].a;
@@ -733,6 +753,11 @@ function createMasterAI({
   pathCache = false,
   pathCacheAudit = false,
   evalRaceMode: raceModeOpt = "legacy",
+  neural = null,
+  neuralTopK = 8,
+  neuralOrderWeight = 0,
+  drawScore = 0,
+  evalFn = null,
 } = {}) {
   let plan = null;
   let plansUsed = 0;
@@ -869,8 +894,30 @@ function createMasterAI({
       Math.max(dm, dop) <= 5;
     const depth = endgame ? Math.max(maxDepth, endgameDepth) : maxDepth;
     const diag = {};
+    let neuralCandidates = [];
+    let neuralPrior = null;
+    let neuralError = null;
+    if (typeof neural === "function") {
+      try {
+        const ns = neural(state, { topK: neuralTopK });
+        neuralCandidates = (ns?.topK ?? []).map((x) => x.action).filter(Boolean);
+        neuralPrior = new Map();
+        for (const x of ns?.topK ?? []) {
+          const a = x.action;
+          const k = a.type === "move" ? "m:" + a.dir : "w:" + a.kind + ":" + a.c + ":" + a.r;
+          neuralPrior.set(k, x.prob ?? 0);
+        }
+      } catch (err) {
+        neuralError = String(err?.message ?? err);
+      }
+    }
     const action = rootSearch(state, rng, timeMs, depth, {
       diag,
+      extraCandidates: neuralCandidates,
+      neuralPrior,
+      neuralPriorWeight: neuralOrderWeight,
+      drawScore,
+      evalFn,
       candOpts: { netWalls, topWallMinPlies, topWallKind },
       startWallBias,
       startWallPlies,
@@ -914,6 +961,9 @@ function createMasterAI({
       abort: diag.stop,
       candidateCount: diag.candidateCount ?? 0,
       routeCutAdded: diag.routeCutAdded ?? 0,
+      neuralAdded: diag.neuralAdded ?? 0,
+      neuralPriorSize: diag.neuralPriorSize ?? 0,
+      neuralError,
       searchedCount: diag.searchedCount ?? 0,
       selectedSource: "search",
       tPlan,
