@@ -150,7 +150,7 @@ try {
   await click("#rulesClose", "知道了");
 
   check("默认棋盘为 12×12", (await evaluate("window.__danteng.boardCols===12 && window.__danteng.boardRows===12")) === true);
-  await evaluate("const p=document.getElementById('bsPreset'); p.value='10x12'; p.dispatchEvent(new Event('change')); true");
+  await evaluate("const p=document.getElementById('bsPreset'); p.value='custom'; p.dispatchEvent(new Event('change')); const c=document.getElementById('bsCols'); c.value=10; c.dispatchEvent(new Event('input')); const r=document.getElementById('bsRows'); r.value=12; r.dispatchEvent(new Event('input')); true");
   await click("#menuLocal", "玩家对战");
   check("点击玩家对战进入对局", (await evaluate("window.__danteng.started")) === true);
   check("主菜单已隐藏", (await evaluate("document.getElementById('homeOverlay').hidden")) === true);

@@ -2364,7 +2364,6 @@ function initSizePicker() {
   box.innerHTML = `<b>棋盘尺寸</b>
     <select id="bsPreset" style="margin-left:8px">
       <option value="8x8">8×8</option>
-      <option value="10x12">10×12 经典</option>
       <option value="12x12" selected>12×12 标准</option>
       <option value="18x18">18×18</option>
       <option value="custom">自定义</option>
