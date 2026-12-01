@@ -455,6 +455,16 @@ try {
   check("结算页说明是认输",
     (await evaluate("document.getElementById('panelDesc').textContent")).includes("认输"));
 
+  check("认输后自动保存棋谱",
+    (await evaluate("JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]').length > 0")) === true);
+  await evaluate("[...document.querySelectorAll('#glBar button')].find(b=>b.textContent.includes('棋谱库')).click(); true");
+  await sleep(200);
+  check("棋谱库弹窗可打开", (await evaluate("!!document.querySelector('.glModal:not([hidden])')")) === true);
+  await evaluate("[...document.querySelectorAll('.glModal .glBtn')].find(b=>b.textContent.trim()==='复盘').click(); true");
+  await sleep(200);
+  check("棋谱库复盘可打开", (await evaluate("(()=>{const a=JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]'); const g=a[0]; if(!g) return false; return document.querySelectorAll('.glModal .glCell').length === g.initialState.cols*g.initialState.rows;})()")) === true);
+  await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.remove()); true");
+
   // 平局后点「再来一局」：结算面板必须关掉，不能一直挂在屏幕中央
   await evaluate("window.__danteng.state.winner = 'draw'; window.__ui.showResult(); true");
   await sleep(120);

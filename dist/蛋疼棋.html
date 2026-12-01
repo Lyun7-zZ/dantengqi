@@ -5626,7 +5626,7 @@ function onTimeout() {
     endOnlineGame(1 - S.mySeat);
     return;
   }
-  endLocalGame(1 - S.state.turn);
+  endLocalGame(1 - S.state.turn, "timeout");
   toast("超时判负", true);
 }
 
@@ -6573,10 +6573,14 @@ function applyServerEvent(msg) {
 }
 
 /** 本地 / 人机：直接判胜负。 */
-function endLocalGame(winnerSeat) {
+function endLocalGame(winnerSeat, reason = "resign") {
   S.state.winner = winnerSeat;
   S.gameOver = true;
   S.aiThinking = false;
+  if (S.recorder && !S.recorder.result) {
+    finalizeGame(S.recorder, S.state, S.endReason || reason);
+    saveGame(S.recorder);
+  }
   paint();
   setTimeout(showResult, 320);
 }
@@ -6854,6 +6858,10 @@ async function glRemoteDelete(kind, id) {
   } catch { return false; }
 }
 async function glUpload(rec) {
+  if (location.protocol === "file:") {
+    toast("离线单文件不支持上传；请用在线站点，或先导出棋谱", true);
+    return;
+  }
   const kind = rec.kind === "position" ? "positions" : "games";
   try {
     const res = await fetch(`/api/v1/${kind}`, {
@@ -6928,6 +6936,7 @@ function glEnsureUI() {
   rbDown.onclick = () => { if (S.recorder) glDownload(fileName(S.recorder), S.recorder); };
   rbUp.onclick = () => {
     if (!S.recorder) return;
+    if (S.state?.winner === null) { toast("请先结束本局，再贡献棋谱", true); return; }
     if (!confirm("自愿贡献本局棋谱到研究库？将上传棋谱与结果，不含姓名/邮箱；可随时停止。")) return;
     if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
     glUpload(S.recorder);
@@ -7101,6 +7110,10 @@ function openReplay(rec) {
   card.appendChild(head);
 
   const board = glEl("div", "", "glBoard");
+  const replayState = states[0];
+  const replayCols = replayState.cols;
+  const replayRows = replayState.rows;
+  board.style.gridTemplateColumns = `repeat(${replayCols}, 26px)`;
   card.appendChild(board);
   const moves = glEl("div", "", "glMoves");
   card.appendChild(moves);
@@ -7117,8 +7130,8 @@ function openReplay(rec) {
   function draw() {
     const s = states[idx];
     board.innerHTML = "";
-    for (let rr = 0; rr < (S.state?.rows ?? S.boardRows ?? 12); rr++) {
-      for (let cc = 0; cc < (S.state?.cols ?? S.boardCols ?? 12); cc++) {
+    for (let rr = 0; rr < replayRows; rr++) {
+      for (let cc = 0; cc < replayCols; cc++) {
         const d = glEl("div", "", "glCell");
         if (cc > 0 && s.vWall[vIndex(cc - 1, rr)]) d.style.borderLeft = "3px solid var(--wall)";
         if (rr > 0 && s.hWall[hIndex(cc, rr - 1)]) d.style.borderTop = "3px solid var(--wall)";
