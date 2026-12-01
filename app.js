@@ -162,6 +162,10 @@ const cellKey = (c, r) => `${c},${r}`;
 /* ---------------------------------------------------------------- 构建 */
 
 function buildBoard() {
+  const boardCols = S.state?.cols ?? S.boardCols ?? 12;
+  const boardRows = S.state?.rows ?? S.boardRows ?? 12;
+  boardWrap.style.setProperty("--cols", boardCols);
+  boardWrap.style.setProperty("--rows", boardRows);
   cellsEl.innerHTML = "";
   wallsEl.innerHTML = "";
   colLabelsEl.innerHTML = "";

@@ -449,6 +449,16 @@ body {
 
 .boardWrap {
   --h: min(74vh, 104vw);
+  --cols: 10;
+  --rows: 12;
+  --cell-w: calc(100% / var(--cols));
+  --cell-h: calc(100% / var(--rows));
+  --wall-w: calc(100% / var(--cols) * 0.34);
+  --wall-h: calc(100% / var(--rows) * 0.34);
+  --piece-w: calc(100% / var(--cols) * 0.74);
+  --piece-h: calc(100% / var(--rows) * 0.74);
+  --piece-mx: calc(100% / var(--cols) * 0.13);
+  --piece-my: calc(100% / var(--rows) * 0.13);
   display: grid;
   grid-template-columns: auto auto;
   grid-template-rows: auto auto;
@@ -459,7 +469,7 @@ body {
   grid-column: 1;
   grid-row: 1;
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(var(--cols), 1fr);
   height: 34px;
 }
 
@@ -467,7 +477,7 @@ body {
   grid-column: 2;
   grid-row: 2;
   display: grid;
-  grid-template-rows: repeat(12, 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
   width: 26px;
 }
 
@@ -491,8 +501,8 @@ body {
 
 /* 顶部格线（终点线）的墙位：与其他墙位一致，压在格线上 */
 .slot-top {
-  width: 10%;
-  height: 3.4%;
+  width: var(--cell-w);
+  height: var(--wall-h);
   transform: translateY(-50%);
 }
 
@@ -522,7 +532,7 @@ body {
   grid-row: 2;
   position: relative;
   height: var(--h);
-  aspect-ratio: 10 / 12;
+  aspect-ratio: var(--cols) / var(--rows);
   background-color: var(--board-bg);
   background-image: var(--board-texture);
   border: 1px solid var(--board-border);
@@ -550,8 +560,8 @@ body {
 /* ---------- 格子 ---------- */
 .cell {
   position: absolute;
-  width: 10%;
-  height: 8.3333%;
+  width: var(--cell-w);
+  height: var(--cell-h);
   background-color: var(--cell-a);
   background-image: var(--cell-texture);
   border: 1px solid var(--cell-border);
@@ -615,7 +625,7 @@ html[data-play="async"] .cell.move-via {
 .exitBadge {
   position: absolute;
   z-index: 6;
-  width: 10%;
+  width: var(--cell-w);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -659,15 +669,15 @@ html[data-play="async"] .cell.move-via {
 }
 
 .slot-v {
-  width: 3.4%;
-  height: 8.3333%;
-  margin-left: -1.7%;
+  width: var(--wall-w);
+  height: var(--cell-h);
+  transform: translateX(-50%);
 }
 
 .slot-h {
-  width: 10%;
-  height: 3.4%;
-  margin-top: -1.7%;
+  width: var(--cell-w);
+  height: var(--wall-h);
+  transform: translateY(-50%);
 }
 
 .slot .bar {
@@ -723,10 +733,10 @@ html[data-play="async"] .cell.move-via {
 /* ---------- 棋子 ---------- */
 .piece {
   position: absolute;
-  width: 7.4%;
-  height: 6.17%;
-  margin-left: 1.3%;
-  margin-top: 1.3%;
+  width: var(--piece-w);
+  height: var(--piece-h);
+  margin-left: var(--piece-mx);
+  margin-top: var(--piece-my);
   border-radius: 50%;
   transition: left 0.24s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
   z-index: 4;
