@@ -339,6 +339,18 @@ try {
 
   await click("#menuSettings", "设置");
   check("打开设置面板", (await evaluate("!document.getElementById('settingsOverlay').hidden")) === true);
+  check("设置面板有 4 个主题",
+    (await evaluate("document.querySelectorAll('#themePicker .themeCard').length")) === 4);
+  await click('#themePicker [data-theme-choice="wood"]', "木质棋院");
+  check("可以切换主题",
+    (await evaluate("document.documentElement.dataset.theme")) === "wood"
+    && (await evaluate("document.querySelector('#themePicker .themeCard.active')?.dataset.themeChoice")) === "wood");
+  check("主题切换立即生效",
+    (await evaluate("getComputedStyle(document.getElementById('board')).backgroundColor")) === "rgb(138, 90, 51)");
+  await click('#themePicker [data-theme-choice="classic"]', "经典暗色");
+  check("可以切回经典主题",
+    (await evaluate("document.documentElement.dataset.theme")) === "classic"
+    && (await evaluate("document.querySelector('#themePicker .themeCard.active')?.dataset.themeChoice")) === "classic");
   await evaluate(`(() => {
     document.getElementById('setMove').value = '40';
     document.getElementById('setBank').value = '200';

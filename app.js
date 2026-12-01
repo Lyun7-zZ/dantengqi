@@ -2068,20 +2068,20 @@ function glEnsureUI() {
   const style = glEl("style");
   style.textContent = `
     #glBar{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:6px;flex-wrap:wrap}
-    #glBar button,.glBtn{font:12px/1.4 "Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:8px;border:1px solid #c9d4e2;background:#fff;color:#243447;cursor:pointer}
-    #glBar button:hover,.glBtn:hover{background:#eef4fb}
-    .glModal{position:fixed;inset:0;z-index:80;background:rgba(20,28,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}
-    .glCard{background:#fff;border-radius:14px;max-width:min(920px,96vw);max-height:92vh;overflow:auto;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font:13px/1.5 "Microsoft YaHei",sans-serif;color:#1f2d3d}
+    #glBar button,.glBtn{font:12px/1.4 "Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer}
+    #glBar button:hover,.glBtn:hover{background:var(--btn-bg-hover)}
+    .glModal{position:fixed;inset:0;z-index:80;background:var(--overlay-bg);display:flex;align-items:center;justify-content:center;padding:16px}
+    .glCard{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:min(920px,96vw);max-height:92vh;overflow:auto;padding:16px;box-shadow:var(--panel-shadow);font:13px/1.5 "Microsoft YaHei",sans-serif;color:var(--text)}
     .glCard h3{margin:0 0 8px;font-size:16px}
     .glRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
-    .glItem{border:1px solid #e3e9f2;border-radius:10px;padding:8px 10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
-    .glItem small{color:#65758a}
-    .glBoard{display:grid;grid-template-columns:repeat(10,26px);gap:0;background:#d9e2ee;padding:4px;border-radius:8px}
-    .glCell{width:26px;height:26px;background:#f7e8c8;display:flex;align-items:center;justify-content:center;font-size:14px;box-sizing:border-box}
+    .glItem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .glItem small{color:var(--muted)}
+    .glBoard{display:grid;grid-template-columns:repeat(10,26px);gap:0;background:var(--board-border);padding:4px;border-radius:8px}
+    .glCell{width:26px;height:26px;background:var(--cell-a);border:1px solid var(--cell-border);display:flex;align-items:center;justify-content:center;font-size:14px;box-sizing:border-box}
     .glMoves{display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow:auto;margin:8px 0}
-    .glMove{font:11px/1.3 monospace;padding:2px 5px;border:1px solid #d8e0ea;border-radius:6px;background:#f7f9fc;cursor:pointer}
-    .glMove.on{background:#2f6fb3;color:#fff;border-color:#2f6fb3}
-    .glBadge{font-size:11px;background:#eef4fb;border-radius:6px;padding:1px 6px;color:#2f5f92}
+    .glMove{font:11px/1.3 monospace;padding:2px 5px;border:1px solid var(--line);border-radius:6px;background:var(--input-bg);color:var(--text);cursor:pointer}
+    .glMove.on{background:var(--btn-primary-1);color:var(--btn-primary-ink);border-color:var(--btn-primary-border)}
+    .glBadge{font-size:11px;background:color-mix(in srgb,var(--p0) 15%,transparent);border-radius:6px;padding:1px 6px;color:var(--p0)}
   `;
   document.head.appendChild(style);
 
@@ -2302,9 +2302,9 @@ function openReplay(rec) {
     for (let rr = 0; rr < (S.state?.rows ?? S.boardRows ?? 12); rr++) {
       for (let cc = 0; cc < (S.state?.cols ?? S.boardCols ?? 12); cc++) {
         const d = glEl("div", "", "glCell");
-        if (cc > 0 && s.vWall[vIndex(cc - 1, rr)]) d.style.borderLeft = "3px solid #5b6b7f";
-        if (rr > 0 && s.hWall[hIndex(cc, rr - 1)]) d.style.borderTop = "3px solid #5b6b7f";
-        if (rr === 0 && s.topWall[cc]) d.style.background = "#9aa7b8";
+        if (cc > 0 && s.vWall[vIndex(cc - 1, rr)]) d.style.borderLeft = "3px solid var(--wall)";
+        if (rr > 0 && s.hWall[hIndex(cc, rr - 1)]) d.style.borderTop = "3px solid var(--wall)";
+        if (rr === 0 && s.topWall[cc]) d.style.background = "var(--wall)";
         const p0 = s.players[0], p1 = s.players[1];
         if (p0.c === cc && p0.r === rr) d.textContent = "🟠";
         if (p1.c === cc && p1.r === rr) d.textContent = "🟢";
@@ -2360,17 +2360,17 @@ function initSizePicker() {
   if (!host || document.getElementById("bsSize")) return;
   const box = document.createElement("div");
   box.id = "bsSize";
-  box.style.cssText = "margin:10px 0;padding:8px 10px;border:1px solid #d8e0ea;border-radius:10px;font:12px/1.6 'Microsoft YaHei',sans-serif;color:#243447;background:#f7f9fc";
+  box.style.cssText = "margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:12px/1.6 'Microsoft YaHei',sans-serif;color:var(--text);background:var(--panel-2)";
   box.innerHTML = `<b>棋盘尺寸</b>
-    <select id="bsPreset" style="margin-left:8px">
+    <select id="bsPreset" style="margin-left:8px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 5px">
       <option value="8x8">8×8</option>
       <option value="12x12" selected>12×12 标准</option>
       <option value="18x18">18×18</option>
       <option value="custom">自定义</option>
     </select>
-    <span id="bsCustom" hidden>列 <input id="bsCols" type="number" min="8" max="18" value="12" style="width:48px"> 行
-    <input id="bsRows" type="number" min="8" max="18" value="12" style="width:48px"></span>
-    <span id="bsWarn" style="color:#b33"></span>`;
+    <span id="bsCustom" hidden>列 <input id="bsCols" type="number" min="8" max="18" value="12" style="width:48px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:5px"> 行
+    <input id="bsRows" type="number" min="8" max="18" value="12" style="width:48px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:5px"></span>
+    <span id="bsWarn" style="color:var(--danger)"></span>`;
   host.insertBefore(box, host.firstChild);
   const preset = document.getElementById("bsPreset");
   const custom = document.getElementById("bsCustom");

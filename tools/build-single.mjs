@@ -97,6 +97,7 @@ const WORKER = [
   "src/ai-worker.js",
 ];
 
+const common = await bundleBody(["src/theme.js"]);
 const turnBundle = await bundle(TURN, "__dantengTurn");
 const asyncBundle = await bundle(ASYNC, "__dantengAsync");
 const workerBody = await bundleBody(WORKER);
@@ -112,7 +113,7 @@ if (!loader.includes("__dantengTurn")) throw new Error("loader 的 import 没被
 
 const bundleCode = `(function () {\n"use strict";\n`
   + `globalThis.__DANTENG_WORKER_SRC__ = ${JSON.stringify(workerSource)};\n`
-  + `${turnBundle}\n\n${asyncBundle}\n\n${loader}\n})();`;
+  + `${common}\n\n${turnBundle}\n\n${asyncBundle}\n\n${loader}\n})();`;
 
 let html = await rd("index.html");
 const css = await rd("styles.css");

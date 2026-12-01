@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>蛋疼棋</title>
+  <script>
+    // 首屏先应用本地主题，避免从经典暗色闪一下再切到纸墨。
+    try {
+      const theme = localStorage.getItem("danteng.theme.v1");
+      if (["classic", "wood", "paper", "neon"].includes(theme)) {
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
+      }
+    } catch {}
+  </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -123,7 +133,7 @@
           <b>对局记录</b><span>掉线封存的棋局，可导出</span>
         </button>
         <button class="menuItem" id="menuSettings">
-          <b>设置</b><span>计时与悔棋次数</span>
+          <b>设置</b><span>计时、悔棋与主题</span>
         </button>
       </div>
 
@@ -258,7 +268,7 @@
   <div class="overlay" id="settingsOverlay" hidden>
     <div class="panel">
       <h2>设置</h2>
-      <p class="sub">仅影响下一局</p>
+      <p class="sub">计时仅影响下一局；主题立即生效</p>
       <div class="setting">
         <label for="setMove">每步时间（秒）</label>
         <input type="number" id="setMove" min="5" max="120" step="5" />
@@ -270,6 +280,10 @@
       <div class="setting">
         <label for="setUndo">悔棋次数</label>
         <input type="number" id="setUndo" min="0" max="10" step="1" />
+      </div>
+      <div class="themeSetting">
+        <label>主题</label>
+        <div class="themePicker" id="themePicker" role="group" aria-label="棋盘与棋子主题"></div>
       </div>
       <div class="panelActions">
         <button class="btn ghost" id="settingsCancel">取消</button>
