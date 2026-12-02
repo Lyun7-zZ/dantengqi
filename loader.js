@@ -12,7 +12,7 @@ let play = urlPlay === "async" || urlPlay === "turn"
 const COPY = {
   turn: {
     sub: "回合制 · 轮流行动，大师会深搜",
-    ai: "简单 / 普通 / 困难 / 大师 / 宗师 / 地狱",
+    ai: "简单 / 普通 / 困难 / 大师 / 宗师 / AI / 地狱",
     net: "房间码 · 点对点直连",
     hard: "会预判你的应手",
     master: "六层搜索 + 锁路计划",
@@ -43,7 +43,7 @@ function applyMode(next) {
   if (aiSpan) aiSpan.textContent = copy.ai;
   const netSpan = document.querySelector("#menuNet span");
   if (netSpan) netSpan.textContent = copy.net;
-  for (const level of ["grandmaster", "hell", "experiment"]) {
+  for (const level of ["grandmaster", "hell", "experiment", "neural"]) {
     const btn = document.querySelector(`#homeAI [data-level="${level}"]`);
     if (btn) btn.hidden = next === "async";
   }

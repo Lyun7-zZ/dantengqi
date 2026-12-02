@@ -94,6 +94,9 @@ const WORKER = [
   "src/ai-master.js",
   "src/hell-config.js",
   "src/plus-config.js",
+  "src/ai-neural.js",
+  "src/neural-weights.js",
+  "src/neural-level.js",
   "src/ai-worker.js",
 ];
 

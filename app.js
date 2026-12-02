@@ -469,7 +469,7 @@ function paintClocks() {
 
 /* ---------------------------------------------------------------- AI 线程 */
 
-const WORKER_LEVELS = new Set(["hard", "master", "grandmaster", "grandmasterPlus", "hell"]);
+const WORKER_LEVELS = new Set(["hard", "master", "grandmaster", "grandmasterPlus", "hell", "neural"]);
 let aiWorker = null; // null=未初始化，false=不可用
 let aiSeq = 0;
 const aiPending = new Map();
@@ -509,7 +509,9 @@ function aiThink(level, state) {
     // 地狱档尽量用满每步时限，但至少给超时代走留出 2 秒
     const timeMs = level === "hell"
       ? Math.min(28000, Math.max(2000, (S.settings.perMove - 2) * 1000))
-      : undefined;
+      : level === "neural"
+        ? Math.min(3000, Math.max(800, (S.settings.perMove - 1) * 1000))
+        : undefined;
     w.postMessage({ id, level, state, timeMs });
   });
 }

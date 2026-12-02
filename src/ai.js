@@ -382,6 +382,8 @@ export const AI = {
   }),
   // 宗师+（测试版）：H1+C legacy 冻结配置（routeWalls=6、缓存开启、3s + 100ms）
   grandmasterPlus: createMasterAI(createGrandmasterPlusConfig({ pathCache: true })),
+  // AI：正常走 Worker；这里是无 Worker 时的兜底（纯 A1，不加载大模型）
+  neural: createMasterAI(createHellConfig({ timeMs: 3000, routeWalls: 6, pathCache: false })),
   // 地狱：长预算版宗师，尽量用满每步时限（同步/Worker 计算，界面不卡）
   // 实验：直接运行强化学习策略（RL2.1 训练结果，仅作实验展示，棋力很弱）
   experiment: rlAI,

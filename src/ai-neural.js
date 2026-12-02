@@ -30,7 +30,7 @@
  * 体积（当前 checkpoint 6,117,513 参数）：float32 JSON ≈ 31.1 MiB；
  *   float32 裸二进制 ≈ 23.3 MiB；int8 JSON ≈ 7.8 MiB（量化误差见导出脚本输出）。
  *
- * 限制：当前只支持 10×12 试点盘（generate/export 均为该规格）。其它尺寸会抛
+ * 限制：当前只支持 10×12 试点盘（生成/导出均为该规格）。其它尺寸会抛
  *   NeuralInferenceError(code="unsupported-board-size")，由调用方 fallback。
  */
 

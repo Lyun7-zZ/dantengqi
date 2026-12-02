@@ -6,6 +6,7 @@
 import { createMasterAI } from "./ai-master.js";
 import { createHellConfig } from "./hell-config.js";
 import { createGrandmasterPlusConfig } from "./plus-config.js";
+import { createNeuralLevelAI } from "./neural-level.js";
 
 const CONFIG = {
   hard: { timeMs: 350, maxDepth: 4, usePlan: false },
@@ -21,6 +22,8 @@ const CONFIG = {
   },
   grandmasterPlus: createGrandmasterPlusConfig({ pathCache: true }),
   hell: createHellConfig(),
+  // AI：3 秒 A1 搜索 + ML policy 根候选；真正的大模型在 createNeuralLevelAI 里懒加载
+  neural: { timeMs: 3000 },
 
 };
 
@@ -44,7 +47,13 @@ self.onmessage = (e) => {
   }
   // 页面上可以按“每步时限”动态收缩预算，避免 AI 思考超过本步时间
   const budget = d.timeMs ? { ...cfg, timeMs: d.timeMs } : cfg;
-  if (!ai || level !== d.level || budget.timeMs !== lastBudget) {
+  if (d.level === "neural") {
+    if (!ai || level !== d.level || budget.timeMs !== lastBudget) {
+      ai = createNeuralLevelAI({ timeMs: budget.timeMs });
+      level = d.level;
+      lastBudget = budget.timeMs;
+    }
+  } else if (!ai || level !== d.level || budget.timeMs !== lastBudget) {
     ai = createMasterAI(budget);
     level = d.level;
     lastBudget = budget.timeMs;
