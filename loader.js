@@ -4,6 +4,10 @@
  * 规则、记录、设置两套玩法共用，切换时只改上面的玩法入口，不整页重来。
  */
 
+import { applyTheme, initThemePicker, loadTheme } from "./src/theme.js";
+
+applyTheme(loadTheme());
+
 const urlPlay = new URLSearchParams(location.search).get("play");
 let play = urlPlay === "async" || urlPlay === "turn"
   ? urlPlay
@@ -67,6 +71,7 @@ if (new URLSearchParams(location.search).get("play") !== play) {
   history.replaceState(null, "", url.href);
 }
 applyMode(play);
+initThemePicker();
 
 // 菜单上换了玩法之后，真正开局再进对应的那一套代码。
 window.__dantengHandoff = function (loaded, action) {

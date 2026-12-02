@@ -59,7 +59,9 @@ sudo bash deploy/install.sh
 - **悔棋**：每方 3 次，需对方同意，30 秒未回应自动过期；
 - **认输 / 再来一局**：联机需对方确认；
 - **断线重连**：90 秒内回来可恢复，超时判负；暂停中的房间不判负；
-- **存档**：最多 3 个本地存档位，支持导出 JSON、从存档继续。
+- **存档**：最多 3 个本地存档位，支持导出 JSON、从存档继续；
+- **主题**：经典暗色 / 木质棋院 / 纸墨 / 霓虹，在「设置」中即时切换，本地保存；
+  主题只影响显示，联机双方可各自使用不同主题。
 
 ## 联机怎么用
 
@@ -158,6 +160,7 @@ src/
   ai-master.js                   迭代加深 + 结构评估 + 计划层
   ai-worker.js                   Web Worker 入口
   storage.js                     本地存档
+  theme.js                       主题包 token 与应用
   net/ws-client.js               WebSocket 客户端
 server/                          联机服务端（Node + ws）
   index.js   rooms.js   game.js   async-game.js   protocol.js   static.js
