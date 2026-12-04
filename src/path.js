@@ -124,3 +124,48 @@ export function hasPath(state, c, r) {
   if (tracing) M.pathMs += now() - t;
   return out;
 }
+
+/**
+ * 一次 BFS 返回：到最近出口的距离 + 到每个开放出口列的距离。
+ * byCol[c] = -1 表示该列出口不可达。
+ */
+export function distanceToExitColumns(state, c0, r0) {
+  const { vWall, hWall, topWall } = state;
+  const { cols, rows } = state;
+  const size = cols * rows;
+  const key = (c, r) => r * cols + c;
+  const dist = new Int16Array(size).fill(-1);
+  const q = new Int16Array(size * 2);
+  let head = 0, tail = 0;
+  q[tail++] = c0; q[tail++] = r0;
+  dist[key(c0, r0)] = 0;
+  const byCol = new Int16Array(cols).fill(-1);
+  let min = Infinity;
+  while (head < tail) {
+    const c = q[head++], r = q[head++];
+    const d = dist[key(c, r)];
+    if (r === 0 && topWall[c] === 0) {
+      if (byCol[c] < 0) {
+        byCol[c] = d + 1;
+        if (d + 1 < min) min = d + 1;
+      }
+    }
+    if (r > 0 && hWall[hIndex(c, r - 1, rows)] === 0) {
+      const k = key(c, r - 1);
+      if (dist[k] < 0) { dist[k] = d + 1; q[tail++] = c; q[tail++] = r - 1; }
+    }
+    if (r < rows - 1 && hWall[hIndex(c, r, rows)] === 0) {
+      const k = key(c, r + 1);
+      if (dist[k] < 0) { dist[k] = d + 1; q[tail++] = c; q[tail++] = r + 1; }
+    }
+    if (c > 0 && vWall[vIndex(c - 1, r, rows)] === 0) {
+      const k = key(c - 1, r);
+      if (dist[k] < 0) { dist[k] = d + 1; q[tail++] = c - 1; q[tail++] = r; }
+    }
+    if (c < cols - 1 && vWall[vIndex(c, r, rows)] === 0) {
+      const k = key(c + 1, r);
+      if (dist[k] < 0) { dist[k] = d + 1; q[tail++] = c + 1; q[tail++] = r; }
+    }
+  }
+  return { min, byCol };
+}

@@ -5,14 +5,21 @@
 
 import { allWallSlots, hIndex, vIndex } from "./board.js";
 import { distanceOf, legalDirs, applyAction, validateAction, cloneState, wallPlaced, stepTarget, autoMove, setWall } from "./rules.js";
-import { shortestPathWalls, distanceToGoal, hasPath } from "./path.js";
+import { shortestPathWalls, distanceToGoal, hasPath, distanceToExitColumns } from "./path.js";
 import { randomAI } from "./ai-random.js";
 import { M, resetMetrics, snapshot } from "./metrics.js";
-import { enablePathCache, disablePathCache, cacheStats } from "./path-cache.js";
+import { enablePathCache, disablePathCache, cacheStats, wallHash } from "./path-cache.js";
 
 
 // 评估竞速模式：legacy（默认）/ race（E1a 实验）。
 let evalRaceMode = "legacy";
+let evalWinOpenWeight = -20;
+let evalExitWeight = 0;
+export function setEvalWinOpenWeight(w) { evalWinOpenWeight = Number(w); }
+export function getEvalWinOpenWeight() { return evalWinOpenWeight; }
+export function setEvalExitWeight(w) { evalExitWeight = Number(w); }
+export function getEvalExitWeight() { return evalExitWeight; }
+
 export function setEvalRaceMode(mode) { evalRaceMode = mode; }
 export function getEvalRaceMode() { return evalRaceMode; }
 
@@ -51,6 +58,99 @@ function countOpenExits(state) {
   for (let c = 0; c < state.cols; c++) if (state.topWall[c] === 0) n++;
   return n;
 }
+
+/* ---- P0 / 封墙对抗层：counterWall 候选 + 2-ply 墙威胁（threatFilter，默认关闭） ---- */
+function counterKeyOf(a) {
+  return a.type === "move" ? "m:" + a.dir : "w:" + a.kind + ":" + a.c + ":" + a.r;
+}
+function legalWallList(state) {
+  const out = [];
+  for (let c = 0; c < state.cols - 1; c++) {
+    for (let r = 0; r < state.rows; r++) if (!wallPlaced(state, "v", c, r)) out.push({ type: "wall", kind: "v", c, r });
+  }
+  for (let c = 0; c < state.cols; c++) {
+    for (let r = 0; r < state.rows - 1; r++) if (!wallPlaced(state, "h", c, r)) out.push({ type: "wall", kind: "h", c, r });
+  }
+  for (let c = 0; c < state.cols; c++) if (!wallPlaced(state, "top", c, 0)) out.push({ type: "wall", kind: "top", c, r: 0 });
+  return out;
+}
+/** 对手杀手墙：对方下一步能让我方距离增加最多的墙（top limit）。 */
+function killerWallCandidates(state, limit = 8) {
+  const victim = state.turn;
+  const d0 = distanceOf(state, victim);
+  const res = [];
+  for (const w of legalWallList(state)) {
+    const r = applyAction(state, w);
+    if (!r.ok) continue;
+    const gain = distanceOf(r.state, victim) - d0;
+    if (gain > 0) res.push({ w, gain });
+  }
+  res.sort((a, b) => b.gain - a.gain);
+  return res.slice(0, limit);
+}
+/** counterWall：我下 w 后使对手杀手墙非法(preempt)或收益下降(weaken)。 */
+function counterWallCandidates(state, { killerLimit = 8, max = 10 } = {}) {
+  const victim = state.turn;
+  const killers = killerWallCandidates(state, killerLimit);
+  const best = new Map();
+  for (const k of killers) {
+    for (const w of legalWallList(state)) {
+      const r1 = applyAction(state, w);
+      if (!r1.ok) continue;
+      const r2 = applyAction(r1.state, k.w);
+      let score = 0;
+      if (!r2.ok) score = 3;
+      else {
+        const drop = k.gain - (distanceOf(r2.state, victim) - distanceOf(r1.state, victim));
+        if (drop >= 1) score = 2 + drop;
+      }
+      if (score > 0) {
+        const key = counterKeyOf(w);
+        const cur = best.get(key);
+        if (!cur || cur.score < score) best.set(key, { w, score });
+      }
+    }
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, max).map((x) => x.w);
+}
+/** 解析竞速判定（仅 firstOnly + tolerance 语义；作 2-ply 叶评估用）。 */
+function raceOutcome(state) {
+  const s = state.turn, o = 1 - s, fp = state.firstPlayer, tol = state.tolerance;
+  const ds = distanceOf(state, s), dow = distanceOf(state, o);
+  if (ds <= dow) return ds === dow && s === fp ? "draw" : s;
+  const remain = ds - dow;
+  return remain <= tol && o === fp ? "draw" : o;
+}
+/** 2-ply 墙威胁：我下 action，对手回应=走子+杀手墙，取最坏结果（win/draw/loss）。 */
+function twoPlyOutcome(state, action, killers, killerLimit = 8) {
+  const side = state.turn, opp = 1 - side;
+  const rank = { win: 2, draw: 1, loss: 0, illegal: -1 };
+  const r = applyAction(state, action);
+  if (!r.ok) return "illegal";
+  const s1 = r.state;
+  if (s1.winner !== null) return s1.winner === side ? "win" : s1.winner === "draw" ? "draw" : "loss";
+  const replies = [];
+  for (const d of legalDirs(s1, s1.players[opp].c, s1.players[opp].r)) {
+    const x = applyAction(s1, { type: "move", dir: d });
+    if (x.ok) replies.push(x.state);
+  }
+  for (const k of killers.slice(0, killerLimit)) {
+    const x = applyAction(s1, k.w);
+    if (x.ok) replies.push(x.state);
+  }
+  let worst = "win";
+  for (const s2 of replies) {
+    let v;
+    if (s2.winner !== null) v = s2.winner === side ? "win" : s2.winner === "draw" ? "draw" : "loss";
+    else {
+      const w = raceOutcome(s2);
+      v = w === "draw" ? "draw" : w === side ? "win" : "loss";
+    }
+    if (rank[v] < rank[worst]) worst = v;
+  }
+  return worst;
+}
+
 
 /** 到终点的最短路条数（截断），衡量备选路是否被砍光。 */
 function pathCount(state, p, cap = 24) {
@@ -144,15 +244,18 @@ export function staticRaceResult(state) {
   return p === me ? "W" : "L";
 }
 
-function evalAI(state, opts = {}) {
+export function evalAI(state, opts = {}) {
   if (state.winner !== null) {
     if (state.winner === "draw") return Number(opts.drawScore ?? 0);
     return state.winner === state.turn ? AI_WIN : -AI_WIN;
   }
   const me = state.turn;
   const opp = 1 - me;
-  const dm = distanceOf(state, me);
-  const dop = distanceOf(state, opp);
+  const mp0 = state.players[me], op0 = state.players[opp];
+  const meExits = distanceToExitColumns(state, mp0.c, mp0.r);
+  const opExits = distanceToExitColumns(state, op0.c, op0.r);
+  const dm = meExits.min;
+  const dop = opExits.min;
   const exits = countOpenExits(state);
   if (!Number.isFinite(dm) || !Number.isFinite(dop)) {
     if (!Number.isFinite(dm) && !Number.isFinite(dop)) return 0;
@@ -170,6 +273,20 @@ function evalAI(state, opts = {}) {
   const near = nearExits(state, me) - nearExits(state, opp);
   const doorstep = (dm === 1 ? 120 : 0) - (dop === 1 ? 120 : 0);
   const openPenalty = 10 - exits;
+  const winOpenWeight = Number(opts.winOpenWeight ?? evalWinOpenWeight);
+  const exitWeight = Number(opts.exitWeight ?? evalExitWeight);
+  let exitEdge = 0;
+  if (exitWeight !== 0) {
+    let bestEdge = -Infinity;
+    for (let c = 0; c < state.cols; c++) {
+      if (state.topWall[c] !== 0) continue;
+      const da = meExits.byCol[c], db = opExits.byCol[c];
+      if (da < 0 || db < 0) continue;
+      const e = db - da;
+      if (e > bestEdge) bestEdge = e;
+    }
+    exitEdge = Number.isFinite(bestEdge) ? bestEdge : 0;
+  }
 
   const winning = m >= 2 || (firstOnly && !meIsFirst && m === 1);
   const drawish = m === 1 && !winning;
@@ -184,15 +301,16 @@ function evalAI(state, opts = {}) {
   }
   if (winning) {
     // 赢面：优先缩短自己的步数，其次保住路线，不再堆墙
-    return base - 18 * dm - 20 * openPenalty
+    return base - 18 * dm + winOpenWeight * openPenalty
+      + exitWeight * exitEdge
       + Math.min(m, 6) * 25 + 6 * ways + 4 * near + doorstep;
   }
   if (drawish) {
     // 先手只领先 1 手：想赢就必须再拉开，否则只能保平
-    return base + 20 * ways + 12 * near - 8 * openPenalty + doorstep;
+    return base + 20 * ways + 12 * near - 8 * openPenalty + exitWeight * exitEdge + doorstep;
   }
   // 落后（含均势）：出口越少越可能逼平，差距越大越糟
-  return base + 14 * m + 26 * openPenalty + 5 * ways + 6 * near + doorstep;
+  return base + 14 * m + 26 * openPenalty + 5 * ways + 6 * near + exitWeight * exitEdge + doorstep;
 }
 
 /** 调试：返回 evalAI 的分项，不改变评估语义。 */
@@ -253,6 +371,16 @@ function candidatesAI(state, opts = {}) {
     const a = w.type === "wall" ? w : { type: "wall", kind: w.kind, c: w.c, r: w.r };
     if (top && state.plies < topWallMinPlies) return;
     if (wallPlaced(state, a.kind, a.c, a.r)) return;
+    if (top && opts.topWallAdmission === "net") {
+      // 净收益准入：不自伤最近出口（gainMe<=0）且净收益 >= 1
+      if (!netWalls) return;
+      const gNet = wallGain(a);
+      if (!gNet) return;
+      if (gNet.gainMe > 0) return;
+      if (gNet.gainOpp - gNet.gainMe < 1) return;
+      add(a);
+      return;
+    }
     if (netWalls) {
       const g = wallGain(a);
       if (!g) return;
@@ -278,14 +406,18 @@ function candidatesAI(state, opts = {}) {
       const gainOpp = dop - dop0;
       const score = netWalls ? gainOpp - (dm - dm0) : gainOpp;
       if (netWalls) {
-        if (w.kind === "t" || w.kind === "top" ? score < 0 : score <= 0) continue;
+        const isTop = w.kind === "t" || w.kind === "top";
+        if (opts.topWallAdmission === "net" && isTop) {
+          if (dm - dm0 > 0) continue;
+          if (score < 1) continue;
+        } else if (isTop ? score < 0 : score <= 0) continue;
       } else if (gainOpp < 1) continue;
       scored.push([score, { type: "wall", kind: w.kind, c: w.c, r: w.r }]);
     }
     scored.sort((x, y) => y[0] - x[0]);
     for (let i = 0; i < Math.min(opts.scanAll, scored.length); i++) add(scored[i][1]);
   }
-  if ((opts.topWalls || marginFor(state, me) <= 0) && state.plies >= topWallMinPlies) {
+  if ((opts.topWalls || marginFor(state, me) <= 0 || opts.topWallAdmission === "net") && state.plies >= topWallMinPlies) {
     const topKind = opts.topWallKind === "top" ? "top" : "t";
     for (let c = 0; c < state.cols; c++) {
       if (state.topWall[c] !== 0) continue;
@@ -324,32 +456,75 @@ function routeCutCandidates(state, n) {
   return out.slice(0, n).map((x) => x[1]);
 }
 
+function actionKeyOf(a) {
+  return a.type === "move" ? "m:" + a.dir : "w:" + a.kind + ":" + a.c + ":" + a.r;
+}
+
+/** 置换表 key：墙布局 + 双方位置 + 轮次 + 深度。 */
+function ttKeyOf(state, depth) {
+  const { sig } = wallHash(state);
+  const p0 = state.players[0], p1 = state.players[1];
+  return sig + "|" + state.turn + "|" + p0.c + "," + p0.r + "," + p1.c + "," + p1.r + "|" + depth;
+}
+
 function searchAI(state, depth, alpha, beta, ctx) {
   ctx.nodes++;
   if ((ctx.nodes & 255) === 0 && aiNow() >= ctx.deadline) {
     ctx.abort = true;
     return 0;
   }
-  if (state.winner !== null || depth === 0) return ctx.evalFn ? ctx.evalFn(state) : evalAI(state, { drawScore: ctx.drawScore });
+  if (state.winner !== null || depth === 0) return ctx.evalFn ? ctx.evalFn(state) : evalAI(state, { drawScore: ctx.drawScore, winOpenWeight: ctx.evalWinOpenWeight, exitWeight: ctx.evalExitWeight });
+
+  const alpha0 = alpha, beta0 = beta;
+  const ttKey = ctx.useTT ? ttKeyOf(state, depth) : null;
+  if (ttKey) {
+    const hit = ctx.tt.get(ttKey);
+    if (hit) {
+      if (hit.flag === 0) return hit.score;
+      if (hit.flag === 1) alpha = Math.max(alpha, hit.score);
+      else beta = Math.min(beta, hit.score);
+      if (alpha >= beta) return hit.score;
+    }
+  }
 
   const cands = candidatesAI(state, ctx.candOpts ?? {});
   const scored = [];
   for (const a of cands) {
     const r = applyAction(state, a);
     if (!r.ok) continue;
-    scored.push([orderScore(r.state), a, r.state]);
+    let s = orderScore(r.state);
+    if (ctx.useKiller) {
+      const ks = ctx.killers[depth] || [];
+      if (ks.includes(actionKeyOf(a))) s += 1e7;
+    }
+    scored.push([s, a, r.state]);
   }
   scored.sort((x, y) => y[0] - x[0]);
 
   let best = -Infinity;
-  for (const [, , st] of scored) {
+  let bestAction = null;
+  for (const [, a, st] of scored) {
     const v = -searchAI(st, depth - 1, -beta, -alpha, ctx);
     if (ctx.abort) return 0;
-    if (v > best) best = v;
+    if (v > best) { best = v; bestAction = a; }
     if (best > alpha) alpha = best;
-    if (alpha >= beta) break;
+    if (alpha >= beta) {
+      if (ctx.useKiller) {
+        const ks = ctx.killers[depth] || (ctx.killers[depth] = []);
+        const k = actionKeyOf(a);
+        if (!ks.includes(k)) { ks.unshift(k); if (ks.length > 4) ks.pop(); }
+      }
+      break;
+    }
   }
-  return best === -Infinity ? evalAI(state) : best;
+  const out = best === -Infinity ? evalAI(state) : best;
+  if (ttKey) {
+    let flag = 0;
+    if (out <= alpha0) flag = 2;
+    else if (out >= beta0) flag = 1;
+    if (!ctx.tt.has(ttKey) || ctx.tt.size < 300000) ctx.tt.set(ttKey, { score: out, flag, action: bestAction });
+  }
+  return out;
 }
 
 /** 迭代加深根搜索。 */
@@ -384,6 +559,74 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
       neuralAdded++;
     }
   }
+  // 可选：过滤“只封自己、不拖对手”的净负墙，避免残局自伤。
+  let wallFiltered = 0;
+  if (opts.wallNetFilter) {
+    const me = state.turn;
+    const dMe0 = distanceOf(state, me);
+    const dOpp0 = distanceOf(state, 1 - me);
+    const kept = [];
+    for (const a of cands) {
+      if (a.type !== "wall") { kept.push(a); continue; }
+      const r = applyAction(state, a);
+      if (!r.ok) continue;
+      const dMe1 = distanceOf(r.state, me);
+      const dOpp1 = distanceOf(r.state, 1 - me);
+      if (Number.isFinite(dMe0) && Number.isFinite(dMe1) && Number.isFinite(dOpp0) && Number.isFinite(dOpp1)
+        && dMe1 > dMe0 && dOpp1 <= dOpp0) {
+        wallFiltered++;
+        continue;
+      }
+      kept.push(a);
+    }
+    cands.length = 0;
+    cands.push(...kept);
+  }
+  // P0 / 封墙对抗层（threatFilter，默认关闭）。
+  // 门控：出口数 <= threatFilterMaxExits，或 plies >= threatFilterMinPlies，
+  //       或任一方距离 <= threatFilterNearExit（0 = 关闭该条件）。
+  let counterAdded = 0;
+  let threatFiltered = 0;
+  let threatFilterRuns = 0;
+  if (opts.threatFilter) {
+    const exitsNow = countOpenExits(state);
+    const minDist = Math.min(distanceOf(state, 0), distanceOf(state, 1));
+    const nearExit = Number(opts.threatFilterNearExit ?? 0);
+    const gate = exitsNow <= Number(opts.threatFilterMaxExits ?? 3)
+      || state.plies >= Number(opts.threatFilterMinPlies ?? 100)
+      || (nearExit > 0 && minDist <= nearExit);
+    if (gate) {
+      threatFilterRuns++;
+      const killerLimit = Number(opts.threatFilterK ?? 8);
+      const killers = killerWallCandidates(state, killerLimit);
+      const seen = new Set(cands.map(counterKeyOf));
+      for (const w of counterWallCandidates(state, { killerLimit, max: Number(opts.counterWallMax ?? 10) })) {
+        const k = counterKeyOf(w);
+        if (seen.has(k) || !validateAction(state, w).ok) continue;
+        seen.add(k);
+        cands.push(w);
+        counterAdded++;
+      }
+      if (cands.length) {
+        const rank = { win: 2, draw: 1, loss: 0, illegal: -1 };
+        const labels = new Map();
+        let bestRank = -1;
+        for (const a of cands) {
+          const lab = twoPlyOutcome(state, a, killers, killerLimit);
+          labels.set(counterKeyOf(a), rank[lab] ?? -1);
+          if ((rank[lab] ?? -1) > bestRank) bestRank = rank[lab] ?? -1;
+        }
+        if (bestRank >= 0) {
+          const kept = cands.filter((a) => labels.get(counterKeyOf(a)) === bestRank);
+          if (kept.length && kept.length < cands.length) {
+            threatFiltered = cands.length - kept.length;
+            cands.length = 0;
+            cands.push(...kept);
+          }
+        }
+      }
+    }
+  }
   const tCand = aiNow() - tCand0;
   const tOrder0 = aiNow();
   const ordered = [];
@@ -416,6 +659,12 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
     abort: false,
     candOpts: opts.candOpts ?? {},
     evalFn: typeof opts.evalFn === "function" ? opts.evalFn : null,
+    evalWinOpenWeight: opts.evalWinOpenWeight,
+    evalExitWeight: opts.evalExitWeight,
+    useTT: !!opts.useTT,
+    useKiller: !!opts.useKiller,
+    tt: new Map(),
+    killers: [],
   };
   const repeatSet = opts.repeatSet;
   const repeatPenalty = Number(opts.repeatPenalty ?? 0);
@@ -428,6 +677,9 @@ function rootSearch(state, rng, timeMs, maxDepth, opts = {}) {
     diag.neuralAdded = neuralAdded;
     diag.neuralPriorSize = opts.neuralPrior ? opts.neuralPrior.size : 0;
     diag.searchedCount = ordered.length;
+    diag.threatFilterRuns = threatFilterRuns;
+    diag.counterAdded = counterAdded;
+    diag.threatFiltered = threatFiltered;
   }
   let best = ordered[0].a;
   let bestScore = -Infinity;
@@ -744,6 +996,8 @@ function createMasterAI({
   startWallPlies = 0,
   topWallMinPlies = 0,
   topWallKind = "t",
+  topWalls = false,
+  scanAll = 6,
   startPlan = false,
   endgameDepth = 0,
   routeWalls = 0,
@@ -756,6 +1010,18 @@ function createMasterAI({
   neural = null,
   neuralTopK = 8,
   neuralOrderWeight = 0,
+  wallNetFilter = false,
+  threatFilter = false,
+  threatFilterMinPlies = 100,
+  threatFilterMaxExits = 3,
+  threatFilterNearExit = 0,
+  threatFilterK = 8,
+  counterWallMax = 10,
+  topWallAdmission = "legacy",
+  useTT = false,
+  useKiller = false,
+  evalWinOpenWeight = -20,
+  evalExitWeight = 0,
   drawScore = 0,
   evalFn = null,
 } = {}) {
@@ -916,9 +1182,20 @@ function createMasterAI({
       extraCandidates: neuralCandidates,
       neuralPrior,
       neuralPriorWeight: neuralOrderWeight,
+      wallNetFilter,
+      threatFilter,
+      threatFilterMinPlies,
+      threatFilterMaxExits,
+      threatFilterNearExit,
+      threatFilterK,
+      counterWallMax,
       drawScore,
       evalFn,
-      candOpts: { netWalls, topWallMinPlies, topWallKind },
+      useTT,
+      useKiller,
+      evalWinOpenWeight,
+      evalExitWeight,
+      candOpts: { netWalls, topWallMinPlies, topWallKind, topWalls, scanAll, topWallAdmission },
       startWallBias,
       startWallPlies,
       repeatSet,
@@ -1008,4 +1285,4 @@ function createMasterAI({
 
 // 调试/自测入口（不参与对局逻辑）
 
-export { createMasterAI, candidatesAI as _candidatesAI, rootSearch as _rootSearch, planWallNetBad as _planWallNetBad, planStepFor as _planStepFor, opponentOnNecessaryPath as _opponentOnNecessaryPath };
+export { createMasterAI, candidatesAI as _candidatesAI, rootSearch as _rootSearch, planWallNetBad as _planWallNetBad, planStepFor as _planStepFor, opponentOnNecessaryPath as _opponentOnNecessaryPath, killerWallCandidates as _killerWallCandidates, counterWallCandidates as _counterWallCandidates, twoPlyOutcome as _twoPlyOutcome };

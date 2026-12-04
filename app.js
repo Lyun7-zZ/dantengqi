@@ -790,7 +790,7 @@ function maybeAI() {
       paint();
       return;
     }
-    advance(res.state, actionLabel(res.action ?? action, before));
+    advance(res.state, actionLabel(res.action ?? action, before), res.action ?? action);
   }, S.mode === "master" || S.mode === "grandmaster" || S.mode === "grandmasterPlus" || S.mode === "hell" ? 280 : GAME_CONFIG.aiDelay);
 }
 
@@ -804,7 +804,7 @@ function onTimeout() {
     const res = applyAction(S.state, mv);
     if (!res.ok) return;
     toast("超时，系统代走");
-    advance(res.state, "超时代走");
+    advance(res.state, "超时代走", mv);
     return;
   }
   S.endReason = "timeout";

@@ -29,8 +29,9 @@ export function loadNeuralLevelWeights() {
  */
 export function createNeuralLevelAI({ timeMs = 3000, topK = 8 } = {}) {
   const weights = loadNeuralLevelWeights();
+  const budgetMs = Math.max(200, Number(timeMs) || 3000);
   const base = createHellConfig({
-    timeMs: Math.max(200, Number(timeMs) || 3000),
+    timeMs: budgetMs,
     routeWalls: 6,
     pathCache: false,
   });
@@ -38,6 +39,11 @@ export function createNeuralLevelAI({ timeMs = 3000, topK = 8 } = {}) {
     ...base,
     neural: (state, opts) => neuralActionScores(state, weights, opts),
     neuralTopK: Number.isFinite(topK) ? topK : 8,
+    // 2026-12-03：出口集合差分 + 残局反封墙威胁过滤（ML 实验线最佳组合）。
+    // 3s：200；28s：60（28s 下 60 的样本 4W0L，200 在 28s 未复现）。
+    evalExitWeight: budgetMs >= 10000 ? 60 : 200,
+    threatFilter: true,
+    threatFilterNearExit: 3,
     drawScore: 0,
   });
 }

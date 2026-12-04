@@ -80,14 +80,16 @@ def split_by_game(rows, seed=42):
     return pick(train_g), pick(val_g), pick(test_g), {"train": sorted(train_g), "val": sorted(val_g), "test": sorted(test_g)}
 
 
-def tensors(rows, device, legacy_weight=1.0, selfplay_weight=1.0, wall_weight=1.0):
+def tensors(rows, device, legacy_weight=1.0, selfplay_weight=1.0, wall_weight=1.0, expert_weight=1.0):
     board = torch.tensor([r["board"] for r in rows], dtype=torch.float32, device=device).view(-1, CHANNELS, ROWS, COLS)
     scalars = torch.tensor([r["scalars"] for r in rows], dtype=torch.float32, device=device)
     action = torch.tensor([r["action"] for r in rows], dtype=torch.long, device=device)
     legal = torch.tensor([r["legal"] for r in rows], dtype=torch.bool, device=device)
     value = torch.tensor([r["value"] for r in rows], dtype=torch.float32, device=device)
     base_w = torch.tensor([
-        selfplay_weight if str(r.get("source", "")).startswith("selfplay") else legacy_weight
+        expert_weight if str(r.get("source", "")).startswith("expert")
+        else selfplay_weight if str(r.get("source", "")).startswith("selfplay")
+        else legacy_weight
         for r in rows
     ], dtype=torch.float32, device=device)
     is_wall = action >= 4
@@ -136,7 +138,9 @@ def main():
     ap.add_argument("--legacy-weight", type=float, default=1.0)
     ap.add_argument("--selfplay-weight", type=float, default=1.0)
     ap.add_argument("--wall-weight", type=float, default=1.0)
+    ap.add_argument("--expert-weight", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--init", type=str, default=None)
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -147,9 +151,13 @@ def main():
     print(f"device={device} samples={len(rows)} train={len(train_rows)} val={len(val_rows)} test={len(test_rows)}", flush=True)
 
     model = SmallNet().to(device)
+    if args.init:
+        ckpt = torch.load(args.init, map_location=device)
+        model.load_state_dict(ckpt["model"] if "model" in ckpt else ckpt)
+        print(f"initialized from {args.init}", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     train_board, train_scalars, train_action, train_legal, train_value, train_weight = tensors(
-        train_rows, device, args.legacy_weight, args.selfplay_weight, args.wall_weight
+        train_rows, device, args.legacy_weight, args.selfplay_weight, args.wall_weight, args.expert_weight
     )
     n = len(train_rows)
     steps = math.ceil(n / args.batch_size)
@@ -199,6 +207,7 @@ def main():
         "legacy_weight": args.legacy_weight,
         "selfplay_weight": args.selfplay_weight,
         "wall_weight": args.wall_weight,
+        "expert_weight": args.expert_weight,
         "samples": len(rows),
         "split": {k: len(v) for k, v in split.items()},
         "split_games": split,

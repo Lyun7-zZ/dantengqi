@@ -9,7 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import { loadNeuralWeights, neuralActionScores } from "../../src/ai-neural.js";
-import { createMasterAI } from "../../src/ai-master.js";
+import { createMasterAI, evalAI } from "../../src/ai-master.js";
 import { createHellConfig } from "../../src/hell-config.js";
 
 let cachedPath = null;
@@ -38,8 +38,23 @@ export function createNeuralAgent({ weightsPath, timeMs = 3000, role = "candidat
   const weights2 = loadWeights2(process.env.NEURAL_WEIGHTS2 || null);
   const topK = Number(process.env.NEURAL_TOPK ?? 8);
   const useValue = process.env.NEURAL_VALUE === "1";
+  const valueBlend = Number(process.env.NEURAL_VALUE_BLEND ?? 0);
   const orderWeight = Number(process.env.NEURAL_ORDER ?? 0);
   const wallsOnly = process.env.NEURAL_WALLS_ONLY === "1";
+  const wallNetFilter = process.env.NEURAL_WALL_FILTER === "1";
+  const topWallKind = process.env.NEURAL_TOP_WALL_KIND || undefined;
+  const topWalls = process.env.NEURAL_TOP_WALLS_ALWAYS === "1";
+  const scanAll = Number(process.env.NEURAL_SCAN_ALL ?? 6);
+  const topWallAdmit = process.env.NEURAL_TOP_WALL_ADMIT === "1";
+  const threatFilter = process.env.NEURAL_THREAT_FILTER === "1";
+  const threatFilterNearExit = Number(process.env.NEURAL_THREAT_NEAR ?? 3);
+  const topWallAdmission = process.env.NEURAL_TOP_ADMISSION || undefined;
+  const maxDepth = Number(process.env.NEURAL_MAX_DEPTH ?? 12);
+  const useTT = process.env.NEURAL_USE_TT === "1";
+  const evalWinOpenWeight = process.env.NEURAL_EVAL_WIN_OPEN !== undefined ? Number(process.env.NEURAL_EVAL_WIN_OPEN) : -20;
+  const evalExitWeight = Number(process.env.NEURAL_EXIT_WEIGHT ?? 0);
+  const useKiller = process.env.NEURAL_USE_KILLER === "1";
+  const endgameDepth = Number(process.env.NEURAL_ENDGAME_DEPTH ?? 12);
   const baseMs = Math.max(20, Number(timeMs) || 3000);
   const seat0Ms = Number(process.env.NEURAL_SEAT0_MS ?? baseMs);
   const seat1Ms = Number(process.env.NEURAL_SEAT1_MS ?? baseMs);
@@ -73,6 +88,20 @@ export function createNeuralAgent({ weightsPath, timeMs = 3000, role = "candidat
       },
       neuralTopK: Number.isFinite(topK) && topK >= 0 ? topK : 8,
       neuralOrderWeight: Number.isFinite(orderWeight) ? orderWeight : 0,
+      wallNetFilter,
+      ...(topWallKind ? { topWallKind } : {}),
+      topWalls,
+      scanAll,
+      topWallAdmit,
+      threatFilter,
+      threatFilterNearExit,
+      ...(topWallAdmission ? { topWallAdmission } : {}),
+      maxDepth,
+      endgameDepth,
+      useTT,
+      useKiller,
+      evalWinOpenWeight,
+      evalExitWeight,
       drawScore: Number(process.env.NEURAL_DRAW_SCORE ?? 0),
       evalFn: useValue
         ? (state) => {
@@ -82,7 +111,12 @@ export function createNeuralAgent({ weightsPath, timeMs = 3000, role = "candidat
             }
             return neuralActionScores(state, weights, { topK: 0 }).value * 1e9;
           }
-        : null,
+        : valueBlend
+          ? (state) => {
+              if (state?.winner != null) return evalAI(state);
+              return evalAI(state) + neuralActionScores(state, weights, { topK: 0 }).value * valueBlend;
+            }
+          : null,
     });
     return ai;
   };
