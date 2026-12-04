@@ -327,7 +327,7 @@ function paint() {
 
   // 合法落点
   // 合法落点始终显示（预选时也保留，方便改主意）
-  if (!S.gameOver) {
+  if (!S.gameOver && !S.replayMode) {
     const me = st.players[st.turn];
     const pclass = st.turn === 1 ? " p1" : "";
     for (const dir of legalDirs(st, me.c, me.r)) {
@@ -354,7 +354,7 @@ function paint() {
   }
 
   // 越线徽标：挂在终点线上（预览中仍显示）
-  if (exitBadge && !S.gameOver) {
+  if (exitBadge && !S.gameOver && !S.replayMode) {
     const me = st.players[st.turn];
     if (me.r === 0 && st.topWall[me.c] === 0) {
       exitBadge.style.display = "flex";
@@ -581,7 +581,7 @@ function clearPreview() {
 }
 
 function onCellClick(c, r) {
-  if (S.gameOver || !S.started || S.aiThinking) return;
+  if (S.replayMode || S.gameOver || !S.started || S.aiThinking) return;
   if (S.mode === "online" && S.state.turn !== S.mySeat) return;
   const st = S.state;
   const me = st.players[st.turn];
@@ -627,7 +627,7 @@ function onCellClick(c, r) {
 }
 
 function onWallClick(kind, c, r) {
-  if (S.gameOver || !S.started || S.aiThinking) return;
+  if (S.replayMode || S.gameOver || !S.started || S.aiThinking) return;
   if (S.mode === "online" && S.state.turn !== S.mySeat) return;
   const st = S.state;
 
@@ -648,7 +648,7 @@ function onWallClick(kind, c, r) {
 }
 
 function onTopSlotClick(c) {
-  if (S.gameOver || !S.started || S.aiThinking) return;
+  if (S.replayMode || S.gameOver || !S.started || S.aiThinking) return;
   if (S.mode === "online" && S.state.turn !== S.mySeat) return;
   const st = S.state;
   const me = st.players[st.turn];
@@ -673,7 +673,7 @@ function onTopSlotClick(c) {
 
 /** 列标签：只在可以越线时可点，作为更大的越线热区。 */
 function onColLabelClick(c) {
-  if (S.gameOver || !S.started || S.aiThinking) return;
+  if (S.replayMode || S.gameOver || !S.started || S.aiThinking) return;
   if (S.mode === "online" && S.state.turn !== S.mySeat) return;
   const st = S.state;
   const me = st.players[st.turn];
@@ -1260,8 +1260,7 @@ function ensureGameMenu() {
     } else if (action === "replay") {
       if (!S.recorder) { toast("当前没有可复盘的棋谱", true); return; }
       hideGameMenu();
-      S.replayReturn = "gameMenu";
-      openReplay(S.recorder);
+      enterReplay(S.recorder, "gameMenu");
     } else if (action === "home") {
       if (window.confirm("返回主菜单将结束当前对局，确定？")) {
         if (S.mode === "online" && S.started && !S.gameOver) {
@@ -1313,7 +1312,7 @@ function ensureResultActions() {
     b.id = "resultReplay";
     b.className = "btn ghost";
     b.textContent = "复盘本局";
-    b.onclick = () => { if (S.recorder) openReplay(S.recorder); };
+    b.onclick = () => { if (S.recorder) enterReplay(S.recorder, "result"); };
     panelActions.insertBefore(b, panelActions.firstChild);
   }
   const rfActions = document.querySelector("#resultFull .rfActions");
@@ -1322,7 +1321,7 @@ function ensureResultActions() {
     b.id = "rfReplay";
     b.className = "btn ghost";
     b.textContent = "复盘本局";
-    b.onclick = () => { if (S.recorder) openReplay(S.recorder); };
+    b.onclick = () => { if (S.recorder) enterReplay(S.recorder, "result"); };
     rfActions.insertBefore(b, rfActions.firstChild);
   }
 }
@@ -2311,7 +2310,7 @@ function glEnsureUI() {
     if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
     glUpload(S.recorder);
   };
-  rbReplay.onclick = () => { if (S.recorder) openReplay(S.recorder); };
+  rbReplay.onclick = () => { if (S.recorder) enterReplay(S.recorder, "result"); };
 
   const input = glEl("input");
   input.type = "file";
@@ -2379,7 +2378,7 @@ function glEnsureUI() {
         info.appendChild(glEl("small", `${g.createdAt?.replace("T", " ").slice(0, 19)} · ${g.gameId}`));
         const acts = glEl("div", "", "glRow");
         const bReplay = glEl("button", "复盘", "glBtn");
-        bReplay.onclick = () => { close(); openReplay(g); };
+        bReplay.onclick = () => { close(); enterReplay(g, "library"); };
         const bExp = glEl("button", "导出", "glBtn");
         bExp.onclick = () => glDownload(fileName(g), g);
         const bUp = glEl("button", "贡献", "glBtn");
@@ -2461,82 +2460,202 @@ function loadPosition(p) {
 }
 
 /** 独立复盘窗口：自绘棋盘，不改变当前对局状态。 */
-function openReplay(rec) {
-  const r = replayGame(rec);
-  if (!r.ok) { toast("复盘失败：" + r.error, true); return; }
-  const states = r.states;
-  let idx = 0;
 
-  const modal = glEl("div", "", "glModal");
-  const card = glEl("div", "", "glCard");
-  modal.appendChild(card);
-  document.body.appendChild(modal);
+/* ---------------------------------------------------------------- 棋盘内复盘 */
+function ensureReplayBar() {
+  if (document.getElementById("replayBar")) return;
+  const bar = document.createElement("div");
+  bar.id = "replayBar";
+  bar.className = "replayBar";
+  bar.hidden = true;
+  bar.innerHTML = `
+    <button class="btn ghost" data-rp="first">⏮</button>
+    <button class="btn ghost" data-rp="prev">◀</button>
+    <span class="rpInfo" id="replayInfo">0 / 0</span>
+    <button class="btn ghost" data-rp="next">▶</button>
+    <button class="btn ghost" data-rp="last">⏭</button>
+    <button class="btn primary" data-rp="close">退出复盘</button>`;
+  document.body.appendChild(bar);
+  bar.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rp]");
+    if (!btn) return;
+    const op = btn.dataset.rp;
+    if (op === "close") return exitReplay();
+    if (!S.replay) return;
+    const last = S.replay.states.length - 1;
+    if (op === "first") S.replay.idx = 0;
+    else if (op === "prev") S.replay.idx = Math.max(0, S.replay.idx - 1);
+    else if (op === "next") S.replay.idx = Math.min(last, S.replay.idx + 1);
+    else if (op === "last") S.replay.idx = last;
+    renderReplay();
+  });
+}
 
-  const head = glEl("div", "", "glRow");
-  head.append(glEl("h3", `复盘 · ${rec.gameId}`));
-  const x = glEl("button", "关闭", "glBtn");
-  x.onclick = () => modal.remove();
-  head.appendChild(x);
-  card.appendChild(head);
+function replayStepKey(action) {
+  return action.kind === "top" ? `t:${action.c}` : `${action.kind}:${action.c}:${action.r}`;
+}
 
-  const board = glEl("div", "", "glBoard");
-  const replayState = states[0];
-  const replayCols = replayState.cols;
-  const replayRows = replayState.rows;
-  board.style.gridTemplateColumns = `repeat(${replayCols}, 26px)`;
-  card.appendChild(board);
-  const moves = glEl("div", "", "glMoves");
-  card.appendChild(moves);
-  const ctrl = glEl("div", "", "glRow");
-  const b0 = glEl("button", "⏮ 开头", "glBtn");
-  const bp = glEl("button", "◀ 上一步", "glBtn");
-  const bn = glEl("button", "下一步 ▶", "glBtn");
-  const bl = glEl("button", "末尾 ⏭", "glBtn");
-  ctrl.append(b0, bp, bn, bl);
-  card.appendChild(ctrl);
-  const label = glEl("div", "");
-  card.appendChild(label);
-  const closeReplay = glEl("button", "关闭复盘", "glBtn");
-  closeReplay.style.marginTop = "10px";
-  closeReplay.onclick = () => {
-    modal.remove();
-    if (S.replayReturn === "gameMenu") {
-      S.replayReturn = null;
-      openGameMenu();
+function replayArrow(svg, x1, y1, x2, y2, lane, by, step, cols, rows) {
+  const NS = "http://www.w3.org/2000/svg";
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const px = -dy / len, py = dx / len;
+  const off = lane * 0.13;
+  const ax = x1 + px * off, ay = y1 + py * off;
+  const bx = x2 + px * off, byy = y2 + py * off;
+  const shorten = 0.16;
+  const sx = ax + (bx - ax) / len * shorten;
+  const sy = ay + (byy - ay) / len * shorten;
+  const ex = bx - (bx - ax) / len * shorten;
+  const ey = byy - (byy - ay) / len * shorten;
+  const line = document.createElementNS(NS, "line");
+  line.setAttribute("x1", sx); line.setAttribute("y1", sy);
+  line.setAttribute("x2", ex); line.setAttribute("y2", ey);
+  line.setAttribute("class", `rpArrow p${by}`);
+  line.setAttribute("stroke-width", "0.035");
+  line.setAttribute("marker-end", `url(#rpArrow${by})`);
+  svg.appendChild(line);
+  const lx = (sx + ex) / 2 + px * 0.10;
+  const ly = (sy + ey) / 2 + py * 0.10;
+  const label = String(step);
+  const w = 0.10 + label.length * 0.07;
+  const rect = document.createElementNS(NS, "rect");
+  rect.setAttribute("x", lx - w / 2); rect.setAttribute("y", ly - 0.09);
+  rect.setAttribute("width", w); rect.setAttribute("height", 0.18);
+  rect.setAttribute("rx", 0.04); rect.setAttribute("class", "rpStepBg");
+  svg.appendChild(rect);
+  const text = document.createElementNS(NS, "text");
+  text.setAttribute("x", lx); text.setAttribute("y", ly + 0.055);
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("class", `rpStep p${by}`);
+  text.textContent = label;
+  svg.appendChild(text);
+}
+
+function renderReplay() {
+  if (!S.replay) return;
+  const { states, rec, idx } = S.replay;
+  const s = states[idx];
+  S.state = s;
+  S.boardCols = s.cols;
+  S.boardRows = s.rows;
+  paint();
+  const info = document.getElementById("replayInfo");
+  if (info) info.textContent = `复盘 ${idx} / ${states.length - 1} 手`;
+
+  for (const [, el] of slotEls) {
+    el.classList.remove("replay-owner0", "replay-owner1");
+    el.querySelector(".wallStep")?.remove();
+  }
+  const board = document.getElementById("board");
+  board.querySelector("#replayLayer")?.remove();
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.id = "replayLayer";
+  svg.setAttribute("viewBox", `0 0 ${s.cols} ${s.rows}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  const defs = document.createElementNS(NS, "defs");
+  for (const who of [0, 1]) {
+    const marker = document.createElementNS(NS, "marker");
+    marker.setAttribute("id", `rpArrow${who}`);
+    marker.setAttribute("viewBox", "0 0 10 10");
+    marker.setAttribute("refX", "8"); marker.setAttribute("refY", "5");
+    marker.setAttribute("markerWidth", "4"); marker.setAttribute("markerHeight", "4");
+    marker.setAttribute("orient", "auto-start-reverse");
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", "M0,0 L10,5 L0,10 z");
+    path.setAttribute("fill", `var(--p${who})`);
+    marker.appendChild(path); defs.appendChild(marker);
+  }
+  svg.appendChild(defs);
+  board.appendChild(svg);
+
+  const walls = new Map();
+  const laneCounts = new Map();
+  for (let i = 0; i < idx; i++) {
+    const step = rec.actions[i];
+    if (!step || !step.action) continue;
+    const a = step.action;
+    if (a.type === "wall") {
+      walls.set(replayStepKey(a), { by: step.by, step: step.ply });
     }
+    if (a.type === "move") {
+      const from = states[i].players[step.by];
+      const to = states[i + 1].players[step.by];
+      let tx = to.c, ty = to.r;
+      if (a.dir === "up" && from.r === 0 && to.r === 0) ty = -0.55;
+      const key = [Math.min(from.c, tx), Math.min(from.r, ty), Math.max(from.c, tx), Math.max(from.r, ty)].join(":");
+      const n = laneCounts.get(key) || 0;
+      laneCounts.set(key, n + 1);
+      const lane = (n % 3) - 1;
+      replayArrow(svg, from.c + 0.5, from.r + 0.5, tx + 0.5, ty + 0.5, lane, step.by, step.ply, s.cols, s.rows);
+    }
+  }
+  for (const [key, info] of walls) {
+    const el = slotEls.get(key);
+    if (!el) continue;
+    el.classList.add(`replay-owner${info.by}`);
+    const badge = document.createElement("i");
+    badge.className = "wallStep";
+    badge.textContent = String(info.step);
+    el.appendChild(badge);
+  }
+}
+
+function enterReplay(rec, source = "result") {
+  if (S.replay) return;
+  if (!rec) { toast("没有可复盘的棋谱", true); return; }
+  const rp = replayGame(rec);
+  if (!rp.ok) { toast("复盘失败：" + rp.error, true); return; }
+  ensureReplayBar();
+  S.replay = {
+    rec, states: rp.states, idx: 0, source,
+    savedState: S.state, savedGameOver: S.gameOver, savedPaused: S.paused,
   };
-  card.appendChild(closeReplay);
+  S.replayMode = true;
+  S.paused = true;
+  homeOverlay.hidden = true;
+  overlay.hidden = true;
+  resultFull.hidden = true;
+  hideGameMenu();
+  settingsOverlay.hidden = true;
+  rulesOverlay.hidden = true;
+  document.querySelectorAll(".glModal").forEach((m) => m.remove());
+  document.body.classList.add("replaying");
+  const bar = document.getElementById("replayBar");
+  bar.hidden = false;
+  const first = rp.states[0];
+  S.boardCols = first.cols;
+  S.boardRows = first.rows;
+  S.state = first;
+  buildBoard();
+  renderReplay();
+}
 
-  function draw() {
-    const s = states[idx];
-    board.innerHTML = "";
-    for (let rr = 0; rr < replayRows; rr++) {
-      for (let cc = 0; cc < replayCols; cc++) {
-        const d = glEl("div", "", "glCell");
-        if (cc > 0 && s.vWall[vIndex(cc - 1, rr)]) d.style.borderLeft = "3px solid var(--wall)";
-        if (rr > 0 && s.hWall[hIndex(cc, rr - 1)]) d.style.borderTop = "3px solid var(--wall)";
-        if (rr === 0 && s.topWall[cc]) d.style.background = "var(--wall)";
-        const p0 = s.players[0], p1 = s.players[1];
-        if (p0.c === cc && p0.r === rr) d.textContent = "🟠";
-        if (p1.c === cc && p1.r === rr) d.textContent = "🟢";
-        board.appendChild(d);
-      }
-    }
-    [...moves.children].forEach((m, i) => m.classList.toggle("on", i === idx));
-    label.textContent = `${idx} / ${states.length - 1} 手` + (s.winner !== null ? ` · 终局 ${s.winner === "draw" ? "平" : s.winner === 0 ? "左胜" : "右胜"}` : "");
+function exitReplay() {
+  const rp = S.replay;
+  if (!rp) return;
+  S.replay = null;
+  S.replayMode = false;
+  S.paused = rp.savedPaused;
+  S.gameOver = rp.savedGameOver;
+  S.state = rp.savedState;
+  document.body.classList.remove("replaying");
+  const bar = document.getElementById("replayBar");
+  if (bar) bar.hidden = true;
+  document.getElementById("replayLayer")?.remove();
+  if (S.state) {
+    S.boardCols = S.state.cols;
+    S.boardRows = S.state.rows;
+    buildBoard();
+    paint();
   }
+  if (rp.source === "result") showResult();
+  else if (rp.source === "gameMenu") openGameMenu();
+}
 
-  moves.appendChild(glEl("span", "起始", "glMove")).onclick = () => { idx = 0; draw(); };
-  for (let i = 0; i < rec.actions.length; i++) {
-    const m = glEl("span", `${i + 1}.${rec.actions[i].action.type === "move" ? rec.actions[i].action.dir : rec.actions[i].action.kind}`, "glMove");
-    m.onclick = () => { idx = i + 1; draw(); };
-    moves.appendChild(m);
-  }
-  b0.onclick = () => { idx = 0; draw(); };
-  bp.onclick = () => { idx = Math.max(0, idx - 1); draw(); };
-  bn.onclick = () => { idx = Math.min(states.length - 1, idx + 1); draw(); };
-  bl.onclick = () => { idx = states.length - 1; draw(); };
-  draw();
+function openReplay(rec, source) {
+  enterReplay(rec, source || (S.gameOver ? "result" : "gameMenu"));
 }
 
 function jsonToStateExternal(obj) {

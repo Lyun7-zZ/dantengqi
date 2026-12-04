@@ -339,8 +339,12 @@ try {
   check("AI action recorded", (await evaluate("window.__danteng.recorder.actions.length")) === 2);
   await evaluate("window.__gl.openReplay(window.__danteng.recorder); true");
   await sleep(150);
-  check("AI replay opens", (await evaluate("document.querySelectorAll('.glModal .glCell').length")) > 0);
-  await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.remove()); true");
+  check("AI replay opens", (await evaluate("!document.getElementById('replayBar').hidden && document.querySelectorAll('#board .cell').length > 0")) === true);
+  await click('[data-rp="close"]', "退出复盘");
+  await sleep(120);
+  if (await evaluate("!document.getElementById('gameMenuOverlay').hidden")) {
+    await click('[data-gm="resume"]', "继续对局");
+  }
   check("电脑应手后轮回人类", (await state("s.turn")) === 0);
 
   // 12. 对局菜单：返回、设置、继续
@@ -493,8 +497,8 @@ try {
   check("棋谱库弹窗可打开", (await evaluate("!!document.querySelector('.glModal:not([hidden])')")) === true);
   await evaluate("[...document.querySelectorAll('.glModal .glBtn')].find(b=>b.textContent.trim()==='复盘').click(); true");
   await sleep(200);
-  check("棋谱库复盘可打开", (await evaluate("(()=>{const a=JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]'); const g=a[0]; if(!g) return false; return document.querySelectorAll('.glModal .glCell').length === g.initialState.cols*g.initialState.rows;})()")) === true);
-  await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.remove()); true");
+  check("棋谱库复盘可打开", (await evaluate("(()=>{const a=JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]'); const g=a[0]; if(!g) return false; return !document.getElementById('replayBar').hidden && document.querySelectorAll('#board .cell').length === g.initialState.cols*g.initialState.rows;})()")) === true);
+  await click('[data-rp="close"]', "退出复盘");
 
   // 平局后点「再来一局」：结算面板必须关掉，不能一直挂在屏幕中央
   await evaluate("window.__danteng.state.winner = 'draw'; window.__ui.showResult(); true");
@@ -502,6 +506,12 @@ try {
   check("平局结算面板已显示", (await evaluate("!document.getElementById('overlay').hidden")) === true);
   check("平局结算全屏覆盖", (await evaluate("(()=>{const o=document.getElementById('overlay'); const r=o.getBoundingClientRect(); return o.classList.contains('resultScreen') && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight;})()")) === true);
   check("结算页有醒目复盘按钮", (await evaluate("!!document.getElementById('resultReplay') && !document.getElementById('resultReplay').hidden")) === true);
+  await evaluate("document.getElementById('resultReplay').click(); document.getElementById('resultReplay').click(); true");
+  await sleep(150);
+  check("重复点击复盘不叠加",
+    (await evaluate("document.querySelectorAll('#replayBar').length === 1 && document.querySelectorAll('#replayLayer').length === 1")) === true);
+  await click('[data-rp="close"]', "退出复盘");
+  await sleep(120);
   if (await evaluate("!document.getElementById('resultFull').hidden")) {
     await click("#rfAgain", "再来一局");
   } else {
@@ -519,11 +529,25 @@ try {
   await sleep(120);
   check("保存局面写入本地库",
     (await evaluate("JSON.parse(localStorage.getItem('danteng.gamelib.positions.v2')||'[]').length > 0")) === true);
-  await evaluate("window.__gl.openReplay(window.__danteng.recorder); true");
+  if ((await evaluate("window.__danteng.recorder.actions.length")) === 0) {
+    await click(".slot-v", "放墙");
+    await click("#confirm", "确认");
+    await sleep(150);
+  }
+  await evaluate("window.__rpTest = window.__danteng.recorder; window.__gl.openReplay(window.__rpTest); true");
   await sleep(150);
-  check("复盘棋盘已渲染", (await evaluate("document.querySelectorAll('.glModal .glCell').length")) ===
-    (await evaluate("window.__danteng.state.cols * window.__danteng.state.rows")));
-  await evaluate("document.querySelector('.glModal')?.remove(); true");
+  check("复盘棋盘已渲染", (await evaluate("!document.getElementById('replayBar').hidden && document.querySelectorAll('#board .cell').length")) ===
+    (await evaluate("window.__rpTest.initialState.cols * window.__rpTest.initialState.rows")));
+  check("复盘层唯一且无重复",
+    (await evaluate("document.querySelectorAll('#replayLayer').length === 1 && document.querySelectorAll('#replayBar').length === 1")) === true);
+  await click('[data-rp="last"]', "末尾");
+  await sleep(120);
+  check("复盘标注层已创建", (await evaluate("!!document.getElementById('replayLayer')")) === true);
+  await click('[data-rp="close"]', "退出复盘");
+  await sleep(120);
+  if (await evaluate("!document.getElementById('overlay').hidden")) {
+    await click("#toHome", "返回主菜单");
+  }
 
   await click("#homeBtn", "菜单");
   await evaluate("const p=document.getElementById('bsPreset'); p.value='custom'; p.dispatchEvent(new Event('change')); const c=document.getElementById('bsCols'); c.value=18; c.dispatchEvent(new Event('input')); const r=document.getElementById('bsRows'); r.value=8; r.dispatchEvent(new Event('input')); true");
