@@ -23,6 +23,7 @@ import {
   createPositionRecord, savePosition, loadPositions, deletePosition,
   replayGame, parseImport, stateToJson, fileName, defaultName,
 } from "./src/game-library.js";
+import { installUIExtensions, playSound } from "./src/ui-ext.js";
 
 
 const el = (id) => document.getElementById(id);
@@ -723,8 +724,9 @@ function advance(nextState, label = "行动", action = null) {
   S.turnStartedAt = performance.now();
   S.history.push({ state: nextState, clocks: clockSnapshot(S.clocks), by, label, action });
   if (S.recorder && action) recordAction(S.recorder, action, by);
-
+  if (action) playSound(action.type === "wall" ? "wall" : "move");
   if (nextState.winner !== null) {
+    playSound(nextState.winner === "draw" ? "draw" : "win");
     S.gameOver = true;
     S.aiThinking = false;
     if (S.recorder) {
@@ -936,7 +938,15 @@ function showResult() {
       panelDesc.textContent = `对手距终点还剩 ${distanceOf(st, loser)} 步。共 ${st.plies} 手，封墙 ${st.wallsPlaced} 面。`;
     }
   }
-  if (!localSplit) overlay.hidden = false;
+  if (!localSplit) {
+    overlay.hidden = false;
+    overlay.classList.add("resultScreen");
+    ensureResultActions();
+  } else {
+    overlay.hidden = true;
+    overlay.classList.remove("resultScreen");
+    ensureResultActions();
+  }
 }
 
 /* ---------------------------------------------------------------- 其他 */
@@ -1033,6 +1043,11 @@ function startGame(mode) {
   if (window.__dantengHandoff?.("turn", mode)) return;
   resultFull.hidden = true;
   overlay.hidden = true;
+  overlay.classList.remove("resultScreen");
+  homeOverlay.hidden = true;
+  hideGameMenu();
+  settingsOverlay.hidden = true;
+  rulesOverlay.hidden = true;
   undoOverlay.hidden = true;
   S.pendingMode = mode;
   S.mode = mode;
@@ -1202,6 +1217,116 @@ function finishDice(side, sidePicker, firstPerson) {
   maybeAI();
 }
 
+
+/* ---------------------------------------------------------------- 游戏内菜单 / 结果动作 */
+
+function ensureGameMenu() {
+  if (document.getElementById("gameMenuOverlay")) return;
+  const ov = document.createElement("div");
+  ov.className = "overlay";
+  ov.id = "gameMenuOverlay";
+  ov.hidden = true;
+  const panel = document.createElement("div");
+  panel.className = "panel gameMenu";
+  panel.innerHTML = `
+    <div class="panelIcon">☰</div>
+    <h2>对局菜单</h2>
+    <p class="sub" id="gameMenuInfo"></p>
+    <div class="menu">
+      <button class="menuItem" data-gm="resume"><b>继续对局</b><span>回到棋盘，计时继续</span></button>
+      <button class="menuItem" data-gm="settings"><b>设置</b><span>计时、悔棋与主题</span></button>
+      <button class="menuItem" data-gm="rules"><b>游戏规则</b><span>查看当前规则</span></button>
+      <button class="menuItem" data-gm="save"><b>保存棋谱</b><span>保存到本地棋谱库</span></button>
+      <button class="menuItem" data-gm="replay"><b>复盘本局</b><span>逐步查看当前对局</span></button>
+    </div>
+    <div class="panelActions">
+      <button class="btn ghost" data-gm="home">返回主菜单</button>
+    </div>`;
+  ov.appendChild(panel);
+  document.body.appendChild(ov);
+  ov.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-gm]");
+    if (!btn) return;
+    const action = btn.dataset.gm;
+    if (action === "resume") closeGameMenu();
+    else if (action === "settings") { hideGameMenu(); openSettings(true); }
+    else if (action === "rules") { hideGameMenu(); openRules(true); }
+    else if (action === "save") {
+      if (S.recorder) {
+        if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
+        saveGame(S.recorder);
+        toast("棋谱已保存到本地棋谱库");
+      }
+    } else if (action === "replay") {
+      if (!S.recorder) { toast("当前没有可复盘的棋谱", true); return; }
+      hideGameMenu();
+      S.replayReturn = "gameMenu";
+      openReplay(S.recorder);
+    } else if (action === "home") {
+      if (window.confirm("返回主菜单将结束当前对局，确定？")) {
+        if (S.mode === "online" && S.started && !S.gameOver) {
+          NET.client?.send({ t: "resign" });
+          setTimeout(() => { stopNet(); goHome(); }, 300);
+          return;
+        }
+        S.paused = false;
+        S.menuPaused = false;
+        goHome();
+      }
+    }
+  });
+}
+
+function hideGameMenu() {
+  const ov = document.getElementById("gameMenuOverlay");
+  if (ov) ov.hidden = true;
+}
+
+function openGameMenu() {
+  ensureGameMenu();
+  const ov = document.getElementById("gameMenuOverlay");
+  const info = document.getElementById("gameMenuInfo");
+  const modeName = S.mode === "local" ? "本地双人" : S.mode === "online" ? "联机对局" : "人机对局";
+  if (info) info.textContent = `${modeName} · 第 ${(S.state?.plies ?? 0) + 1} 手 · 墙 ${S.state?.wallsPlaced ?? 0}`;
+  S.menuPaused = S.mode !== "online";
+  if (S.menuPaused) S.paused = true;
+  S.preview = null;
+  ov.hidden = false;
+  paintClocks();
+}
+
+function closeGameMenu() {
+  hideGameMenu();
+  if (S.menuPaused) {
+    S.paused = false;
+    S.lastTs = performance.now();
+    S.turnStartedAt = performance.now();
+  }
+  S.menuPaused = false;
+  paint();
+}
+
+function ensureResultActions() {
+  const panelActions = overlay.querySelector(".panelActions");
+  if (panelActions && !document.getElementById("resultReplay")) {
+    const b = document.createElement("button");
+    b.id = "resultReplay";
+    b.className = "btn ghost";
+    b.textContent = "复盘本局";
+    b.onclick = () => { if (S.recorder) openReplay(S.recorder); };
+    panelActions.insertBefore(b, panelActions.firstChild);
+  }
+  const rfActions = document.querySelector("#resultFull .rfActions");
+  if (rfActions && !document.getElementById("rfReplay")) {
+    const b = document.createElement("button");
+    b.id = "rfReplay";
+    b.className = "btn ghost";
+    b.textContent = "复盘本局";
+    b.onclick = () => { if (S.recorder) openReplay(S.recorder); };
+    rfActions.insertBefore(b, rfActions.firstChild);
+  }
+}
+
 function goHome() {
   closeDrop();
   clearTimeout(S.handshakeTimer);
@@ -1215,6 +1340,11 @@ function goHome() {
   S.paused = false;
   rulesOverlay.hidden = true;
   settingsOverlay.hidden = true;
+  hideGameMenu();
+  S.settingsFromGame = false;
+  S.rulesFromGame = false;
+  S.paused = false;
+  overlay.classList.remove("resultScreen");
   diceOverlay.hidden = true;
   homeOverlay.hidden = false;
   homeMain.hidden = false;
@@ -1224,15 +1354,33 @@ function goHome() {
   paint();
 }
 
-function openRules() {
+function openRules(fromGame = false) {
+  S.rulesFromGame = !!fromGame;
   rulesOverlay.hidden = false;
 }
 
-function openSettings() {
+function closeRules() {
+  rulesOverlay.hidden = true;
+  if (S.rulesFromGame) {
+    S.rulesFromGame = false;
+    openGameMenu();
+  }
+}
+
+function openSettings(fromGame = false) {
   setMove.value = S.settings.perMove;
   setBank.value = S.settings.bank;
   setUndo.value = S.settings.undoLimit;
+  S.settingsFromGame = !!fromGame;
   settingsOverlay.hidden = false;
+}
+
+function closeSettings() {
+  settingsOverlay.hidden = true;
+  if (S.settingsFromGame) {
+    S.settingsFromGame = false;
+    openGameMenu();
+  }
 }
 
 function saveSettings() {
@@ -1247,6 +1395,7 @@ function saveSettings() {
   settingsOverlay.hidden = true;
   paintHomeFine();
   toast("设置已保存，下一局生效");
+  closeSettings();
 }
 
 optUntimed.addEventListener("change", syncStartOptionUI);
@@ -1301,15 +1450,15 @@ el("joinGo").addEventListener("click", joinRoom);
 el("joinBack").addEventListener("click", () => { netJoin.hidden = true; netMain.hidden = false; });
 el("cancelRoom").addEventListener("click", () => { stopNet(); netOverlay.hidden = true; goHome(); });
 el("copyRoom").addEventListener("click", copyRoomLink);
-el("menuRules").addEventListener("click", openRules);
+el("menuRules").addEventListener("click", () => openRules(false));
 el("menuSlots").addEventListener("click", openSlots);
 el("slotsClose").addEventListener("click", () => { slotsOverlay.hidden = true; });
 el("saveCancel").addEventListener("click", () => { saveOverlay.hidden = true; });
 el("saveConfirm").addEventListener("click", confirmSave);
 el("dropSave").addEventListener("click", openSaveDialog);
 el("dropEnd").addEventListener("click", () => { closeDrop(); endOnlineGame({ winner: S.mySeat }); });
-el("menuSettings").addEventListener("click", openSettings);
-rulesBtn.addEventListener("click", openRules);
+el("menuSettings").addEventListener("click", () => openSettings(false));
+rulesBtn.addEventListener("click", () => openRules(S.started && !S.gameOver));
 el("homeBtn").addEventListener("click", () => {
   if (S.mode === "online" && S.started && !S.gameOver) {
     if (!window.confirm("联机对局中离开将判负，确定？")) return;
@@ -1317,12 +1466,12 @@ el("homeBtn").addEventListener("click", () => {
     setTimeout(() => { stopNet(); goHome(); }, 300);
     return;
   }
-  if (S.state && S.state.plies > 0 && !S.gameOver && !window.confirm("返回主菜单将放弃当前对局，确定？")) return;
+  if (S.started && !S.gameOver) { openGameMenu(); return; }
   goHome();
 });
-rulesClose.addEventListener("click", () => { rulesOverlay.hidden = true; });
+rulesClose.addEventListener("click", closeRules);
 settingsSave.addEventListener("click", saveSettings);
-settingsCancel.addEventListener("click", () => { settingsOverlay.hidden = true; });
+settingsCancel.addEventListener("click", closeSettings);
 toHomeBtn.addEventListener("click", goHome);
 
 restartBtn.addEventListener("click", () => {
@@ -2347,6 +2496,16 @@ function openReplay(rec) {
   card.appendChild(ctrl);
   const label = glEl("div", "");
   card.appendChild(label);
+  const closeReplay = glEl("button", "关闭复盘", "glBtn");
+  closeReplay.style.marginTop = "10px";
+  closeReplay.onclick = () => {
+    modal.remove();
+    if (S.replayReturn === "gameMenu") {
+      S.replayReturn = null;
+      openGameMenu();
+    }
+  };
+  card.appendChild(closeReplay);
 
   function draw() {
     const s = states[idx];
@@ -2390,7 +2549,9 @@ function jsonToStateExternal(obj) {
   return s;
 }
 
+installUIExtensions();
 glEnsureUI();
+ensureResultActions();
 window.__gl = { openReplay, loadPosition };
 
 window.__danteng = S;

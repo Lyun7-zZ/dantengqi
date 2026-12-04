@@ -100,7 +100,7 @@ const WORKER = [
   "src/ai-worker.js",
 ];
 
-const common = await bundleBody(["src/theme.js"]);
+const common = await bundleBody(["src/theme.js", "src/ui-ext.js"]);
 const turnBundle = await bundle(TURN, "__dantengTurn");
 const asyncBundle = await bundle(ASYNC, "__dantengAsync");
 const workerBody = await bundleBody(WORKER);

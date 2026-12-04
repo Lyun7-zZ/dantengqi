@@ -1995,3 +1995,33 @@ html[data-play="async"] .slot.reject .bar {
   white-space: pre-wrap;
   color: #8b949e;
 }
+
+
+/* ---------- 游戏内菜单 / 全屏结算 ---------- */
+#overlay.resultScreen {
+  background: var(--bg);
+  z-index: 95;
+}
+#overlay.resultScreen .panel {
+  width: min(560px, 92vw);
+  padding: 42px 36px;
+  box-shadow: var(--panel-shadow);
+}
+.gameMenu .menu {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 18px;
+}
+.gameMenu .menuItem {
+  text-align: left;
+}
+.gameMenu .panelActions {
+  margin-top: 10px;
+}
+@media (max-width: 560px) {
+  #overlay.resultScreen .panel { padding: 28px 20px; }
+  .gameMenu .menuItem b { font-size: 14px; }
+}
+
+.gameMenu { max-height: 90vh; overflow: auto; }
+#overlay.resultScreen .panel { max-height: 92vh; overflow: auto; }

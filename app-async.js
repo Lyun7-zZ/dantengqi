@@ -916,6 +916,7 @@ function showResult() {
       : `对手距终点还剩 ${distanceOf(st, loser)} 步。共 ${st.plies} 手，封墙 ${st.wallsPlaced} 面。`;
   }
   overlay.hidden = false;
+  overlay.classList.add("resultScreen");
 }
 
 /* ---------------------------------------------------------------- 其他 */
@@ -1200,6 +1201,7 @@ function goHome() {
   S.started = false;
   S.preview = null;
   overlay.hidden = true;
+  overlay.classList.remove("resultScreen");
   undoOverlay.hidden = true;
   rulesOverlay.hidden = true;
   settingsOverlay.hidden = true;

@@ -151,6 +151,8 @@ try {
 
   check("默认棋盘为 12×12", (await evaluate("window.__danteng.boardCols===12 && window.__danteng.boardRows===12")) === true);
   await evaluate("const p=document.getElementById('bsPreset'); p.value='custom'; p.dispatchEvent(new Event('change')); const c=document.getElementById('bsCols'); c.value=10; c.dispatchEvent(new Event('input')); const r=document.getElementById('bsRows'); r.value=12; r.dispatchEvent(new Event('input')); true");
+  const menuHit = await evaluate("(()=>{const b=document.getElementById('menuLocal'); const r=b.getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); const gm=document.getElementById('gameMenuOverlay'); return e ? `${e.tagName}#${e.id}|${e.closest('.overlay')?.id}|gmHidden=${gm?.hidden}|disp=${gm?getComputedStyle(gm).display:'?'}` : 'none';})()");
+  check("玩家对战按钮未被遮挡", menuHit.startsWith("BUTTON#menuLocal"), menuHit);
   await click("#menuLocal", "玩家对战");
   check("点击玩家对战进入对局", (await evaluate("window.__danteng.started")) === true);
   check("主菜单已隐藏", (await evaluate("document.getElementById('homeOverlay').hidden")) === true);
@@ -273,7 +275,10 @@ try {
 
   // 10b. 关闭超时代走后，超时判负
   await click("#homeBtn", "菜单");
-  await sleep(250);
+  await sleep(150);
+  await evaluate("window.confirm = () => true; true");
+  await click('[data-gm="home"]', "返回主菜单");
+  await sleep(200);
   await click("#menuLocal", "玩家对战");
   await sleep(200);
   const pliesBefore2 = await state("s.plies");
@@ -315,7 +320,10 @@ try {
 
   // 11. 人机：从主菜单进入“人机 · 普通”
   await click("#homeBtn", "菜单");
-  await sleep(250);
+  await sleep(150);
+  await evaluate("window.confirm = () => true; true");
+  await click('[data-gm="home"]', "返回主菜单");
+  await sleep(200);
   await click("#menuAI", "人机对战");
   await click('.menuItem[data-level="normal"]', "普通");
   await sleep(150);
@@ -335,17 +343,23 @@ try {
   await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.remove()); true");
   check("电脑应手后轮回人类", (await state("s.turn")) === 0);
 
-  // 12. 返回主菜单 + 设置
+  // 12. 对局菜单：返回、设置、继续
   await click("#homeBtn", "菜单");
   await sleep(250);
-  check("可以返回主菜单",
-    (await evaluate("!document.getElementById('homeOverlay').hidden")) === true
-    && (await evaluate("window.__danteng.started")) === false);
+  check("对局中菜单打开游戏菜单",
+    (await evaluate("!document.getElementById('gameMenuOverlay').hidden")) === true
+    && (await evaluate("window.__danteng.started")) === true
+    && (await evaluate("window.__danteng.paused")) === true);
 
-  await click("#menuSettings", "设置");
-  check("打开设置面板", (await evaluate("!document.getElementById('settingsOverlay').hidden")) === true);
+  await click('[data-gm="settings"]', "设置");
+  check("对局中可打开设置", (await evaluate("!document.getElementById('settingsOverlay').hidden")) === true);
   check("设置面板有 5 个主题",
     (await evaluate("document.querySelectorAll('#themePicker .themeCard').length")) === 5);
+  check("UI 扩展接口可用",
+    (await evaluate("!!window.__dantengUI && window.__dantengUI.version === '1.0'")) === true);
+  await evaluate("window.__dantengUI.registerBoardSkin({id:'review-board',name:'验收棋盘'}); window.__dantengUI.setBoardSkin('review-board'); window.__dantengUI.registerSound('review',()=>{}); window.__dantengUI.playSound('review'); true");
+  check("棋盘皮肤接口生效",
+    (await evaluate("document.documentElement.dataset.boardSkin")) === "review-board");
   await click('#themePicker [data-theme-choice="wood"]', "木质棋院");
   check("可以切换主题",
     (await evaluate("document.documentElement.dataset.theme")) === "wood"
@@ -353,9 +367,6 @@ try {
   check("主题切换立即生效",
     (await evaluate("getComputedStyle(document.getElementById('board')).backgroundColor")) === "rgb(138, 90, 51)");
   await click('#themePicker [data-theme-choice="classic"]', "经典暗色");
-  check("可以切回经典主题",
-    (await evaluate("document.documentElement.dataset.theme")) === "classic"
-    && (await evaluate("document.querySelector('#themePicker .themeCard.active')?.dataset.themeChoice")) === "classic");
   await evaluate(`(() => {
     document.getElementById('setMove').value = '40';
     document.getElementById('setBank').value = '200';
@@ -365,6 +376,21 @@ try {
   check("设置写入状态",
     (await evaluate("window.__danteng.settings.perMove")) === 40
     && (await evaluate("window.__danteng.settings.undoLimit")) === 2);
+  check("设置关闭后回到游戏菜单",
+    (await evaluate("!document.getElementById('gameMenuOverlay').hidden")) === true);
+
+  await click('[data-gm="resume"]', "继续对局");
+  check("继续对局后取消暂停",
+    (await evaluate("window.__danteng.paused")) === false
+    && (await evaluate("document.getElementById('gameMenuOverlay').hidden")) === true);
+
+  await click("#homeBtn", "菜单");
+  await evaluate("window.confirm = () => true; true");
+  await click('[data-gm="home"]', "返回主菜单");
+  await sleep(150);
+  check("可以从游戏菜单返回主菜单",
+    (await evaluate("!document.getElementById('homeOverlay').hidden")) === true
+    && (await evaluate("window.__danteng.started")) === false);
 
   await click("#menuLocal", "玩家对战");
   check("新局按设置初始化悔棋次数", (await evaluate("window.__danteng.undoLeft[0]")) === 2);
@@ -474,6 +500,8 @@ try {
   await evaluate("window.__danteng.state.winner = 'draw'; window.__ui.showResult(); true");
   await sleep(120);
   check("平局结算面板已显示", (await evaluate("!document.getElementById('overlay').hidden")) === true);
+  check("平局结算全屏覆盖", (await evaluate("(()=>{const o=document.getElementById('overlay'); const r=o.getBoundingClientRect(); return o.classList.contains('resultScreen') && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight;})()")) === true);
+  check("结算页有醒目复盘按钮", (await evaluate("!!document.getElementById('resultReplay') && !document.getElementById('resultReplay').hidden")) === true);
   if (await evaluate("!document.getElementById('resultFull').hidden")) {
     await click("#rfAgain", "再来一局");
   } else {

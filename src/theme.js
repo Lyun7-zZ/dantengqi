@@ -86,6 +86,21 @@ export function applyTheme(id, { persist = false } = {}) {
   return themeId;
 }
 
+export function registerTheme(theme) {
+  if (!theme || !theme.id || !theme.name) return null;
+  const id = String(theme.id).replace(/[^a-z0-9_-]/gi, "").toLowerCase();
+  if (!id) return null;
+  const entry = {
+    id,
+    name: String(theme.name).slice(0, 24),
+    desc: String(theme.desc || "").slice(0, 60),
+    colors: Array.isArray(theme.colors) && theme.colors.length === 3 ? theme.colors : ["#46d3a6", "#f2a45c", "#18222a"],
+  };
+  const i = THEMES.findIndex((t) => t.id === id);
+  if (i >= 0) THEMES[i] = entry; else THEMES.push(entry);
+  return id;
+}
+
 export function initThemePicker() {
   const root = document.getElementById("themePicker");
   if (!root) return;

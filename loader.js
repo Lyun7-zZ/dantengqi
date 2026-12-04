@@ -5,7 +5,9 @@
  */
 
 import { applyTheme, initThemePicker, loadTheme } from "./src/theme.js";
+import { installUIExtensions } from "./src/ui-ext.js";
 
+installUIExtensions();
 applyTheme(loadTheme());
 
 const urlPlay = new URLSearchParams(location.search).get("play");
