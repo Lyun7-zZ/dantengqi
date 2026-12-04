@@ -32,6 +32,12 @@ export const THEMES = [
     desc: "深空棋盘 · 青 / 品红",
     colors: ["#2ff5d8", "#ff4fa3", "#07111a"],
   },
+  {
+    id: "terminal",
+    name: "终端日志",
+    desc: "近黑 · 等宽字符 · 摸鱼模式",
+    colors: ["#7ee787", "#ffa657", "#0a0f15"],
+  },
 ];
 
 const STORAGE_KEY = "danteng.theme.v1";
@@ -43,6 +49,8 @@ export function normalizeTheme(id) {
 
 export function loadTheme() {
   try {
+    const q = new URLSearchParams(location.search).get("theme");
+    if (q && THEME_IDS.has(q)) return q;
     return normalizeTheme(localStorage.getItem(STORAGE_KEY));
   } catch {
     return DEFAULT_THEME;
@@ -72,6 +80,7 @@ export function applyTheme(id, { persist = false } = {}) {
   const root = document.documentElement;
   root.dataset.theme = themeId;
   root.style.colorScheme = themeId === "paper" ? "light" : "dark";
+  document.title = themeId === "terminal" ? "build.log — dantengqi" : "蛋疼棋";
   if (persist) saveTheme(themeId);
   syncThemePicker(themeId);
   return themeId;

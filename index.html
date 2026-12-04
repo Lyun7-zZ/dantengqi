@@ -7,8 +7,11 @@
   <script>
     // 首屏先应用本地主题，避免从经典暗色闪一下再切到纸墨。
     try {
-      const theme = localStorage.getItem("danteng.theme.v1");
-      if (["classic", "wood", "paper", "neon"].includes(theme)) {
+      const queryTheme = new URLSearchParams(location.search).get("theme");
+      const theme = ["classic", "wood", "paper", "neon", "terminal"].includes(queryTheme)
+        ? queryTheme
+        : localStorage.getItem("danteng.theme.v1");
+      if (["classic", "wood", "paper", "neon", "terminal"].includes(theme)) {
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
       }
@@ -71,6 +74,27 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
+  <!-- 摸鱼遮挡：按 ~ / ` 切换成假 build log；再按恢复 -->
+  <div class="decoy" id="decoy" hidden>
+    <div class="decoyBar">
+      <span>build.log</span><span>dantengqi · main</span><span id="decoyClock">12:04:31</span>
+    </div>
+    <pre id="decoyLog">[12:04:30] run: pnpm run build
+[12:04:30] vite v5.4.2 building for production...
+[12:04:30] transforming...
+[12:04:30] ✓ 214 modules transformed.
+[12:04:30] rendering chunks...
+[12:04:31] dist/assets/index-B7f3a2.js   184.26 kB │ gzip:  61.02 kB
+[12:04:31] dist/assets/index-C1d9e8.css   12.48 kB │ gzip:   3.11 kB
+[12:04:31] ✓ built in 1.42s
+[12:04:31] run: node scripts/check.mjs
+[12:04:31] lint ................ ok
+[12:04:31] typecheck ............ ok
+[12:04:31] unit ................. 112 passed
+[12:04:31] done: 0 errors, 0 warnings
+[12:04:31] watching for changes...</pre>
+  </div>
 
   <!-- 主菜单 -->
   <div class="overlay" id="homeOverlay">

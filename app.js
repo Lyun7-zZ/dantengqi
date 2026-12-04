@@ -100,6 +100,7 @@ const panelTitle = el("panelTitle");
 const panelDesc = el("panelDesc");
 const againBtn = el("again");
 const toastEl = el("toast");
+const decoyEl = el("decoy");
 
 const clockEls = [el("clock0"), el("clock1")];
 const turnBarEl = el("turnBar");
@@ -1407,7 +1408,26 @@ boardEl.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   clearPreview();
 });
+function toggleDecoy() {
+  if (!decoyEl) return;
+  decoyEl.hidden = !decoyEl.hidden;
+}
+
+if (decoyEl) {
+  decoyEl.addEventListener("click", () => { decoyEl.hidden = true; });
+}
+
 window.addEventListener("keydown", (e) => {
+  // 摸鱼键：反引号/波浪号在“工作日志”和棋盘之间切换。
+  // 输入框内不拦截，避免影响改名、联机房间码等。
+  const typing = e.target instanceof HTMLInputElement
+    || e.target instanceof HTMLTextAreaElement
+    || e.target?.isContentEditable;
+  if (e.code === "Backquote" && !typing) {
+    e.preventDefault();
+    toggleDecoy();
+    return;
+  }
   if (e.key === "Escape") {
     if (!rulesOverlay.hidden) { rulesOverlay.hidden = true; return; }
     if (!settingsOverlay.hidden) { settingsOverlay.hidden = true; return; }

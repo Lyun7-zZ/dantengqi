@@ -1564,3 +1564,434 @@ html[data-play="async"] .slot.reject .bar {
   color: var(--muted);
   cursor: not-allowed;
 }
+
+/* ========================================================================
+   终端日志（摸鱼主题）
+   - 只换皮，不改棋盘几何；棋子变成 @ / #，墙变成灰线。
+   - 配合 ~ / ` 的假 build log 遮挡，适合旁边有人时快速切走。
+   ======================================================================== */
+[data-theme="terminal"] {
+  --bg: #070b10;
+  --bg-2: #0b1017;
+  --panel: #0d131a;
+  --line: #1b2430;
+  --text: #c6d2de;
+  --muted: #6f7f8f;
+  --p0: #7ee787;
+  --p0-dark: #2ea043;
+  --p1: #ffa657;
+  --p1-dark: #bb6a1a;
+  --wall: #3d4a57;
+  --danger: #ff7b72;
+  --radius: 2px;
+
+  --bg-glow: transparent;
+  --chrome-bg: rgba(7, 11, 16, 0.96);
+  --actionbar-bg: rgba(7, 11, 16, 0.96);
+  --clock-bg: transparent;
+  --clock-active-bg: transparent;
+  --panel-2: #0b1017;
+  --input-bg: #070b10;
+  --overlay-bg: rgba(3, 6, 9, 0.86);
+  --toast-bg: rgba(13, 19, 26, 0.98);
+  --start-opts-bg: rgba(13, 19, 26, 0.9);
+  --panel-shadow: none;
+  --btn-bg: #0d131a;
+  --btn-bg-hover: #151d26;
+  --btn-primary-1: #238636;
+  --btn-primary-2: #1a6b2b;
+  --btn-primary-border: #2ea043;
+  --btn-primary-ink: #e6edf3;
+  --btn-primary-hover-1: #2ea043;
+  --btn-primary-hover-2: #238636;
+  --input-focus: rgba(46, 160, 67, 0.65);
+  --menu-hover-bg: #111820;
+  --mode-hover-border: #2f3b49;
+  --muted-2: #5b6a78;
+  --muted-3: #4b5967;
+  --text-soft: #9aa8b6;
+  --text-body: #b3c0cc;
+  --scroll-thumb: #26313d;
+  --turnbar-bg: rgba(255, 255, 255, 0.04);
+  --win: #7ee787;
+  --timer-p1: #ffa657;
+  --warn: #ff7b72;
+  --dice-bg: #0d131a;
+  --dice-ink: #c6d2de;
+  --dice-vs: #4b5967;
+  --dice-shadow: none;
+  --board-bg: #0a0f15;
+  --board-border: #1f2a35;
+  --board-shadow: none;
+  --board-texture: none;
+  --cell-a: #0a0f15;
+  --cell-b: #0a0f15;
+  --cell-border: #151d26;
+  --cell-texture: none;
+  --wall-preview: #d6e2ee;
+  --p0-hi: #7ee787;
+  --p1-hi: #ffa657;
+  --p0-ink: #070b10;
+  --p1-ink: #070b10;
+  --piece0-bg: none;
+  --piece1-bg: none;
+  --piece-ring: transparent;
+  --piece-shadow: none;
+  --ghost0: transparent;
+  --ghost1: transparent;
+  --ghost-ring: #6f7f8f;
+  --highlight-line: rgba(126, 231, 135, 0.55);
+  --bank-tag-bg: #7ee787;
+  --bank-tag-ink: #070b10;
+  --piece-act-ink: #c6d2de;
+  --rf-left-bg: none;
+  --rf-right-bg: none;
+}
+
+[data-theme="terminal"] body {
+  font-family: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Consolas,
+    "Liberation Mono", Menlo, monospace;
+  background: #070b10;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-theme="terminal"] .topbar {
+  gap: 12px;
+  padding: 7px 14px;
+  border-bottom: 1px solid #1b2430;
+  background: #070b10;
+  backdrop-filter: none;
+}
+
+[data-theme="terminal"] .brand {
+  font-size: 0;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+[data-theme="terminal"] .brand::before {
+  content: "~/dev/dantengqi — build.log";
+  font-size: 12px;
+  color: #8b949e;
+}
+
+[data-theme="terminal"] .brand .ver { display: none; }
+
+[data-theme="terminal"] .topbar::after {
+  content: "✓ build ok · 0 errors";
+  margin-left: auto;
+  order: 9;
+  font-size: 11px;
+  color: #3fb950;
+  white-space: nowrap;
+}
+
+[data-theme="terminal"] .meta { display: none; }
+
+[data-theme="terminal"] .clocks { gap: 4px; }
+
+[data-theme="terminal"] .clock {
+  border: 0;
+  border-radius: 0;
+  padding: 0 6px;
+  background: transparent;
+  gap: 4px;
+}
+
+[data-theme="terminal"] .clock .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  background: #4b5967;
+  box-shadow: none;
+}
+
+[data-theme="terminal"] .clockMain {
+  font-size: 12px;
+  font-weight: 500;
+  color: #9aa8b6;
+}
+
+[data-theme="terminal"] .clockBank { display: none; }
+
+[data-theme="terminal"] .clock.active {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-theme="terminal"] .clock.active .clockMain { color: #c6d2de; }
+
+[data-theme="terminal"] .turnBar {
+  height: 1px;
+  background: #151d26;
+}
+
+[data-theme="terminal"] .turnBar span { background: #2ea043; }
+
+[data-theme="terminal"] .thinking {
+  left: 14px;
+  right: auto;
+  bottom: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  justify-content: flex-start;
+}
+
+[data-theme="terminal"] .thinkingDot { display: none; }
+
+[data-theme="terminal"] #thinkingText {
+  font-size: 0;
+  color: #6f7f8f;
+}
+
+[data-theme="terminal"] #thinkingText::after {
+  content: "[worker] running…";
+  font-size: 11px;
+}
+
+[data-theme="terminal"] .stage { padding: 8px 14px; }
+
+[data-theme="terminal"] .boardWrap { --h: min(78vh, 106vw); gap: 2px; }
+
+[data-theme="terminal"] .colLabels { height: 20px; }
+
+[data-theme="terminal"] .rowLabels { width: 20px; }
+
+[data-theme="terminal"] .colSlot,
+[data-theme="terminal"] .rowSlot {
+  font-size: 9px;
+  font-weight: 400;
+  color: #3d4a57;
+}
+
+[data-theme="terminal"] .colSlot.can-exit::before {
+  content: "^";
+  font-size: 9px;
+  animation: none;
+  color: #3fb950;
+}
+
+[data-theme="terminal"] .board {
+  border-radius: 0;
+  border: 1px solid #1f2a35;
+}
+
+[data-theme="terminal"] .cells { border-radius: 0; }
+
+[data-theme="terminal"] .cell,
+[data-theme="terminal"] .cell.odd {
+  background: #0a0f15;
+  border: 1px solid #151d26;
+}
+
+[data-theme="terminal"] .cell.move-target {
+  background: #10251a;
+  box-shadow: inset 0 0 0 1px #2ea043;
+}
+
+[data-theme="terminal"] .cell.move-target.p1 {
+  background: #2a1d0e;
+  box-shadow: inset 0 0 0 1px #bb6a1a;
+}
+
+[data-theme="terminal"] .cell.preview {
+  background: #14301f;
+  box-shadow: inset 0 0 0 1px #7ee787;
+}
+
+[data-theme="terminal"] .cell.preview.p1 {
+  background: #33210e;
+  box-shadow: inset 0 0 0 1px #ffa657;
+}
+
+[data-theme="terminal"] .cell.exit-cell,
+[data-theme="terminal"] .cell.exit-cell.p1 {
+  background: #10251a;
+  box-shadow: inset 0 0 0 1px #2ea043;
+  animation: none;
+}
+
+[data-theme="terminal"] .slot .bar {
+  border-radius: 0;
+  box-shadow: none;
+  background: #3d4a57;
+}
+
+[data-theme="terminal"] .slot:hover .bar { opacity: 0.35; }
+
+[data-theme="terminal"] .slot.placed.owner0 .bar { background: #7ee787; }
+[data-theme="terminal"] .slot.placed.owner1 .bar { background: #ffa657; }
+
+[data-theme="terminal"] .slot.preview .bar {
+  background: #d6e2ee;
+  box-shadow: none;
+}
+
+[data-theme="terminal"] .slot.invalid .bar {
+  background: #ff7b72;
+  box-shadow: none;
+}
+
+[data-theme="terminal"] .piece {
+  border-radius: 0;
+  background: none !important;
+  transition: left 0.12s linear, top 0.12s linear;
+}
+
+[data-theme="terminal"] .piece::before {
+  content: "@";
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: clamp(12px, 2.7vh, 20px);
+  font-weight: 700;
+  line-height: 1;
+  color: #7ee787;
+  text-shadow: none;
+}
+
+[data-theme="terminal"] .piece.p1::before {
+  content: "#";
+  color: #ffa657;
+}
+
+[data-theme="terminal"] .piece.ghost::before {
+  content: "+";
+  border: 0;
+  box-shadow: none;
+  color: #6f7f8f;
+}
+
+[data-theme="terminal"] .piece.ghost.p1::before { color: #bb6a1a; }
+
+[data-theme="terminal"] .piece.has-bank::after {
+  border-radius: 0;
+  font-size: 9px;
+  background: #238636;
+  color: #e6edf3;
+}
+
+[data-theme="terminal"] .piece.act-store::after {
+  content: "S";
+  font-size: 11px;
+  color: #7ee787;
+  text-shadow: none;
+}
+
+[data-theme="terminal"] .exitBadge span {
+  font-size: 0;
+  border-radius: 0;
+  padding: 1px 4px;
+  background: #10251a;
+  color: #7ee787;
+  box-shadow: none;
+  animation: none;
+}
+
+[data-theme="terminal"] .exitBadge span::after {
+  content: "EOL";
+  font-size: 9px;
+  font-weight: 500;
+}
+
+[data-theme="terminal"] .actionbar {
+  border-top: 1px solid #1b2430;
+  background: #070b10;
+  padding: 6px 14px;
+}
+
+[data-theme="terminal"] .status {
+  font-size: 0;
+  color: #6f7f8f;
+}
+
+[data-theme="terminal"] .status::before {
+  content: "[12:04:31] ";
+  font-size: 11px;
+  color: #4b5967;
+}
+
+[data-theme="terminal"] .status::after {
+  content: "sync ok · queue 0 · 0 warnings";
+  font-size: 11px;
+  color: #8b949e;
+}
+
+[data-theme="terminal"] .actionbar .btn {
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 0;
+  padding: 5px 9px;
+}
+
+[data-theme="terminal"] .actionbar .btn::after { font-size: 11px; }
+
+[data-theme="terminal"] #undo::after { content: "undo"; }
+[data-theme="terminal"] #cancel::after { content: "abort"; }
+[data-theme="terminal"] #confirm::after { content: "apply"; }
+[data-theme="terminal"] #pause::after { content: "pause"; }
+[data-theme="terminal"] #resign::after { content: "kill"; }
+[data-theme="terminal"] #store::after { content: "save"; }
+
+[data-theme="terminal"] #homeBtn,
+[data-theme="terminal"] #rulesBtn,
+[data-theme="terminal"] #restart {
+  font-size: 0;
+  border: 0;
+  padding: 3px 6px;
+  background: transparent;
+}
+
+[data-theme="terminal"] #homeBtn::after { content: "work"; font-size: 11px; }
+[data-theme="terminal"] #rulesBtn::after { content: "help"; font-size: 11px; }
+[data-theme="terminal"] #restart::after { content: "reload"; font-size: 11px; }
+
+[data-theme="terminal"] .overlay { background: rgba(3, 6, 9, 0.86); }
+[data-theme="terminal"] .panel { border-radius: 0; border: 1px solid #1b2430; }
+
+[data-theme="terminal"] .themeCard { border-radius: 0; }
+
+/* 假 build log 遮挡层：~ / ` 切换 */
+.decoy {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  background: #05080c;
+  color: #8b949e;
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: default;
+}
+
+.decoyBar {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid #1b2430;
+  background: #0a0f15;
+  color: #6f7f8f;
+  font-size: 11px;
+}
+
+.decoyBar span:first-child { color: #c6d2de; }
+.decoyBar span:last-child { margin-left: auto; }
+
+.decoy pre {
+  flex: 1;
+  margin: 0;
+  padding: 18px 22px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  color: #8b949e;
+}

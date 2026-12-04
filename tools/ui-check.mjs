@@ -339,8 +339,8 @@ try {
 
   await click("#menuSettings", "设置");
   check("打开设置面板", (await evaluate("!document.getElementById('settingsOverlay').hidden")) === true);
-  check("设置面板有 4 个主题",
-    (await evaluate("document.querySelectorAll('#themePicker .themeCard').length")) === 4);
+  check("设置面板有 5 个主题",
+    (await evaluate("document.querySelectorAll('#themePicker .themeCard').length")) === 5);
   await click('#themePicker [data-theme-choice="wood"]', "木质棋院");
   check("可以切换主题",
     (await evaluate("document.documentElement.dataset.theme")) === "wood"
