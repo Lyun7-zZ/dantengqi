@@ -7099,7 +7099,8 @@ function ensureGameMenu() {
       <button class="menuItem" data-gm="settings"><b>设置</b><span>计时、悔棋与主题</span></button>
       <button class="menuItem" data-gm="rules"><b>游戏规则</b><span>查看当前规则</span></button>
       <button class="menuItem" data-gm="save"><b>保存棋谱</b><span>保存到本地棋谱库</span></button>
-      <button class="menuItem" data-gm="replay"><b>复盘本局</b><span>逐步查看当前对局</span></button>
+      <button class="menuItem" data-gm="replay"><b>复盘本局</b><span>在棋盘上逐步查看</span></button>
+      <button class="menuItem" data-gm="library"><b>棋谱库</b><span>查看已保存棋谱与局面</span></button>
     </div>
     <div class="panelActions">
       <button class="btn ghost" data-gm="home">返回主菜单</button>
@@ -7123,6 +7124,8 @@ function ensureGameMenu() {
       if (!S.recorder) { toast("当前没有可复盘的棋谱", true); return; }
       hideGameMenu();
       enterReplay(S.recorder, "gameMenu");
+    } else if (action === "library") {
+      window.__openLibrary?.("games");
     } else if (action === "home") {
       if (window.confirm("返回主菜单将结束当前对局，确定？")) {
         if (S.mode === "online" && S.started && !S.gameOver) {
@@ -7177,6 +7180,14 @@ function ensureResultActions() {
     b.onclick = () => { if (S.recorder) enterReplay(S.recorder, "result"); };
     panelActions.insertBefore(b, panelActions.firstChild);
   }
+  if (panelActions && !document.getElementById("resultLibrary")) {
+    const b = document.createElement("button");
+    b.id = "resultLibrary";
+    b.className = "btn ghost";
+    b.textContent = "棋谱库";
+    b.onclick = () => window.__openLibrary?.("games");
+    panelActions.insertBefore(b, panelActions.firstChild);
+  }
   const rfActions = document.querySelector("#resultFull .rfActions");
   if (rfActions && !document.getElementById("rfReplay")) {
     const b = document.createElement("button");
@@ -7184,6 +7195,14 @@ function ensureResultActions() {
     b.className = "btn ghost";
     b.textContent = "复盘本局";
     b.onclick = () => { if (S.recorder) enterReplay(S.recorder, "result"); };
+    rfActions.insertBefore(b, rfActions.firstChild);
+  }
+  if (rfActions && !document.getElementById("rfLibrary")) {
+    const b = document.createElement("button");
+    b.id = "rfLibrary";
+    b.className = "btn ghost";
+    b.textContent = "棋谱库";
+    b.onclick = () => window.__openLibrary?.("games");
     rfActions.insertBefore(b, rfActions.firstChild);
   }
 }
@@ -8127,7 +8146,7 @@ function glEnsureUI() {
     #glBar{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:6px;flex-wrap:wrap}
     #glBar button,.glBtn{font:12px/1.4 "Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer}
     #glBar button:hover,.glBtn:hover{background:var(--btn-bg-hover)}
-    .glModal{position:fixed;inset:0;z-index:80;background:var(--overlay-bg);display:flex;align-items:center;justify-content:center;padding:16px}
+    .glModal{position:fixed;inset:0;z-index:150;background:var(--overlay-bg);display:flex;align-items:center;justify-content:center;padding:16px}
     .glCard{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:min(920px,96vw);max-height:92vh;overflow:auto;padding:16px;box-shadow:var(--panel-shadow);font:13px/1.5 "Microsoft YaHei",sans-serif;color:var(--text)}
     .glCard h3{margin:0 0 8px;font-size:16px}
     .glRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -8297,6 +8316,7 @@ function glEnsureUI() {
       }
     }
   }
+  window.__openLibrary = openLibrary;
 }
 
 function loadPosition(p) {
@@ -8482,7 +8502,7 @@ function enterReplay(rec, source = "result") {
   hideGameMenu();
   settingsOverlay.hidden = true;
   rulesOverlay.hidden = true;
-  document.querySelectorAll(".glModal").forEach((m) => m.remove());
+  document.querySelectorAll(".glModal").forEach((m) => { m.hidden = true; });
   document.body.classList.add("replaying");
   const bar = document.getElementById("replayBar");
   bar.hidden = false;
@@ -8533,7 +8553,7 @@ function jsonToStateExternal(obj) {
 installUIExtensions();
 glEnsureUI();
 ensureResultActions();
-window.__gl = { openReplay, loadPosition };
+window.__gl = { openReplay, loadPosition, openLibrary: window.__openLibrary };
 
 window.__danteng = S;
 window.__ui = { cellEls, slotEls, pieceEls, showResult };

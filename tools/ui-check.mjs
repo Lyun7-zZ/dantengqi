@@ -382,6 +382,19 @@ try {
     && (await evaluate("window.__danteng.settings.undoLimit")) === 2);
   check("设置关闭后回到游戏菜单",
     (await evaluate("!document.getElementById('gameMenuOverlay').hidden")) === true);
+  await click('[data-gm="replay"]', "复盘本局");
+  await sleep(150);
+  check("游戏菜单复盘使用棋盘", (await evaluate("!document.getElementById('replayBar').hidden")) === true);
+  await click('[data-rp="close"]', "退出复盘");
+  await sleep(150);
+  check("退出复盘返回游戏菜单",
+    (await evaluate("!document.getElementById('gameMenuOverlay').hidden")) === true);
+  await click('[data-gm="library"]', "棋谱库");
+  await sleep(120);
+  check("棋谱库入口可用", (await evaluate("typeof window.__openLibrary === 'function' && typeof window.__gl.openLibrary === 'function'")) === true);
+  const libState = await evaluate("(()=>{const m=document.querySelector('.glModal'); return m ? `conn=${m.isConnected},hidden=${m.hidden},display=${getComputedStyle(m).display}` : 'none';})()");
+  check("游戏菜单可打开棋谱库", libState.includes("hidden=false") && libState.includes("display=flex"), libState);
+  await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.hidden=true); true");
 
   await click('[data-gm="resume"]', "继续对局");
   check("继续对局后取消暂停",
