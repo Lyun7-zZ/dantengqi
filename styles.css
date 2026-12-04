@@ -2082,3 +2082,6 @@ body.replaying .actionbar { opacity: 0.55; }
 
 body.replaying .topbar .btn,
 body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
+
+#settingsOverlay, #rulesOverlay { z-index: 160; }
+.replayBar { flex-wrap: wrap; max-width: 92vw; justify-content: center; }

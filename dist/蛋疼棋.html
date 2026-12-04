@@ -2103,6 +2103,9 @@ body.replaying .actionbar { opacity: 0.55; }
 body.replaying .topbar .btn,
 body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
 
+#settingsOverlay, #rulesOverlay { z-index: 160; }
+.replayBar { flex-wrap: wrap; max-width: 92vw; justify-content: center; }
+
 </style>
 </head>
 <body>
@@ -7234,29 +7237,39 @@ function goHome() {
   paint();
 }
 
-function openRules(fromGame = false) {
-  S.rulesFromGame = !!fromGame;
+function openRules(fromGame = false, fromReplay = false) {
+  S.rulesFromGame = !!fromGame && !fromReplay;
+  S.rulesFromReplay = !!fromReplay;
   rulesOverlay.hidden = false;
 }
 
 function closeRules() {
   rulesOverlay.hidden = true;
+  if (S.rulesFromReplay) {
+    S.rulesFromReplay = false;
+    return;
+  }
   if (S.rulesFromGame) {
     S.rulesFromGame = false;
     openGameMenu();
   }
 }
 
-function openSettings(fromGame = false) {
+function openSettings(fromGame = false, fromReplay = false) {
   setMove.value = S.settings.perMove;
   setBank.value = S.settings.bank;
   setUndo.value = S.settings.undoLimit;
-  S.settingsFromGame = !!fromGame;
+  S.settingsFromGame = !!fromGame && !fromReplay;
+  S.settingsFromReplay = !!fromReplay;
   settingsOverlay.hidden = false;
 }
 
 function closeSettings() {
   settingsOverlay.hidden = true;
+  if (S.settingsFromReplay) {
+    S.settingsFromReplay = false;
+    return;
+  }
   if (S.settingsFromGame) {
     S.settingsFromGame = false;
     openGameMenu();
@@ -8356,6 +8369,9 @@ function ensureReplayBar() {
     <span class="rpInfo" id="replayInfo">0 / 0</span>
     <button class="btn ghost" data-rp="next">▶</button>
     <button class="btn ghost" data-rp="last">⏭</button>
+    <button class="btn ghost" data-rp="settings">设置</button>
+    <button class="btn ghost" data-rp="rules">规则</button>
+    <button class="btn ghost" data-rp="library">棋谱库</button>
     <button class="btn primary" data-rp="close">退出复盘</button>`;
   document.body.appendChild(bar);
   bar.addEventListener("click", (e) => {
@@ -8363,6 +8379,9 @@ function ensureReplayBar() {
     if (!btn) return;
     const op = btn.dataset.rp;
     if (op === "close") return exitReplay();
+    if (op === "settings") return openSettings(false, true);
+    if (op === "rules") return openRules(false, true);
+    if (op === "library") return window.__openLibrary?.("games");
     if (!S.replay) return;
     const last = S.replay.states.length - 1;
     if (op === "first") S.replay.idx = 0;

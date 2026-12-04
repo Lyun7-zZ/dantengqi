@@ -523,6 +523,10 @@ try {
   await sleep(150);
   check("重复点击复盘不叠加",
     (await evaluate("document.querySelectorAll('#replayBar').length === 1 && document.querySelectorAll('#replayLayer').length === 1")) === true);
+  await click('[data-rp="settings"]', "复盘设置");
+  check("复盘时可打开设置", (await evaluate("!document.getElementById('settingsOverlay').hidden")) === true);
+  await click("#settingsCancel", "取消");
+  check("关闭设置后仍在复盘", (await evaluate("!document.getElementById('replayBar').hidden")) === true);
   await click('[data-rp="close"]', "退出复盘");
   await sleep(120);
   if (await evaluate("!document.getElementById('resultFull').hidden")) {
