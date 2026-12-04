@@ -7403,6 +7403,8 @@ function startOnlineGame(snap, opts = {}) {
   });
   NET.side = snap.sides[NET.seat];
   S.mySeat = NET.side;
+  S.recorder = createGameRecord({ mode: "online", seat: S.mySeat, firstPlayer: snap.firstSeat, state: S.state,
+    config: { mode: "online", cols: S.state.cols, rows: S.state.rows }, source: "online" });
   S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
   S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
   S.preview = null;
@@ -7431,6 +7433,13 @@ function applyServerEvent(msg) {
   S.history.push({
     state: S.state, clocks: clockSnapshot(S.clocks), by: msg.by, label: msg.reason === "timeout" ? "超时代走" : "行动", action: msg.action,
   });
+  if (S.recorder && msg.action) recordAction(S.recorder, msg.action, msg.by);
+  if (res.state.winner !== null && S.recorder && !S.recorder.result) {
+    finalizeGame(S.recorder, res.state, msg.reason === "timeout" ? "timeout" : "normal_terminal");
+    saveGame(S.recorder);
+    S.gameOver = true;
+    setTimeout(showResult, 200);
+  }
   if (msg.reason === "timeout") toast("对方（或你）超时，系统已代走");
   paint();
 }
@@ -7451,6 +7460,10 @@ function endLocalGame(winnerSeat, reason = "resign") {
 function endOnlineGame(msg) {
   S.state = { ...S.state, winner: msg.winner };
   S.gameOver = true;
+  if (S.recorder && !S.recorder.result) {
+    finalizeGame(S.recorder, S.state, S.endReason || "normal_terminal");
+    saveGame(S.recorder);
+  }
   paint();
   setTimeout(showResult, 200);
 }
