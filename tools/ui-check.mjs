@@ -328,6 +328,11 @@ try {
   check("电脑思考时显示提示条", (await evaluate("!document.getElementById('thinking').hidden")) === true);
   await sleep(1400);
   check("人机模式电脑自动应手", (await state("s.plies")) === aiPlies + 2);
+  check("AI action recorded", (await evaluate("window.__danteng.recorder.actions.length")) === 2);
+  await evaluate("window.__gl.openReplay(window.__danteng.recorder); true");
+  await sleep(150);
+  check("AI replay opens", (await evaluate("document.querySelectorAll('.glModal .glCell').length")) > 0);
+  await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.remove()); true");
   check("电脑应手后轮回人类", (await state("s.turn")) === 0);
 
   // 12. 返回主菜单 + 设置
