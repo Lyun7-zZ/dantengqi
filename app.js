@@ -2323,7 +2323,7 @@ function glEnsureUI() {
   const rbDown = glEl("button", "下载棋谱", "glBtn");
   const rbUp = glEl("button", "贡献棋谱", "glBtn");
   const rbReplay = glEl("button", "复盘本局", "glBtn");
-  rbar.append(rbSave, rbDown, rbUp, rbReplay);
+  rbar.append(rbSave, rbDown, rbUp);
   resultFull.appendChild(rbar);
   rbSave.onclick = () => {
     if (!S.recorder) return;

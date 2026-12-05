@@ -2106,6 +2106,37 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
 #settingsOverlay, #rulesOverlay { z-index: 160; }
 .replayBar { flex-wrap: wrap; max-width: 92vw; justify-content: center; }
 
+/* 结算页：上方左右战果，下方统一操作区 */
+.resultFull {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  overflow: auto;
+}
+.rfHalf { min-height: 0; }
+.rfHalf b { font-size: clamp(30px, 5vw, 56px); }
+#glResultBar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  position: static;
+  justify-content: center;
+  margin: 0;
+  padding: 14px 18px 6px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+#glResultBar .glBtn { padding: 7px 14px; }
+.rfActions {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  position: static;
+  padding: 10px 18px 26px;
+  background: var(--bg);
+}
+@media (max-width: 560px) {
+  #glResultBar { flex-wrap: wrap; padding: 10px 12px 4px; }
+  .rfActions { flex-wrap: wrap; padding: 8px 12px 20px; }
+  .rfActions .btn, #glResultBar .glBtn { flex: 1 1 40%; }
+}
+
 </style>
 </head>
 <body>
@@ -8188,7 +8219,7 @@ function glEnsureUI() {
   const rbDown = glEl("button", "下载棋谱", "glBtn");
   const rbUp = glEl("button", "贡献棋谱", "glBtn");
   const rbReplay = glEl("button", "复盘本局", "glBtn");
-  rbar.append(rbSave, rbDown, rbUp, rbReplay);
+  rbar.append(rbSave, rbDown, rbUp);
   resultFull.appendChild(rbar);
   rbSave.onclick = () => {
     if (!S.recorder) return;
