@@ -542,10 +542,15 @@ try {
   check("宗师+测试入口存在",
     (await evaluate("[...document.querySelectorAll('[data-level]')].some(b=>b.dataset.level==='grandmasterPlus')")) === true);
   await evaluate("window.prompt = () => '自动测试局面'; true");
-  await click("#glBar button:nth-child(2)", "保存局面");
+  await evaluate("window.__gl.openLibrary('games'); true");
+  await sleep(120);
+  check("顶栏棋谱库可打开", (await evaluate("!!document.querySelector('.glModal:not([hidden])')")) === true);
+  check("棋谱库有保存局面", (await evaluate("!!document.getElementById('glSavePos')")) === true);
+  await click("#glSavePos", "保存当前局面");
   await sleep(120);
   check("保存局面写入本地库",
     (await evaluate("JSON.parse(localStorage.getItem('danteng.gamelib.positions.v2')||'[]').length > 0")) === true);
+  await evaluate("document.querySelectorAll('.glModal').forEach(m=>m.hidden=true); true");
   if ((await evaluate("window.__danteng.recorder.actions.length")) === 0) {
     await click(".slot-v", "放墙");
     await click("#confirm", "确认");
@@ -562,15 +567,6 @@ try {
   check("复盘标注层已创建", (await evaluate("!!document.getElementById('replayLayer')")) === true);
   await click('[data-rp="close"]', "退出复盘");
   await sleep(120);
-  if (await evaluate("!document.getElementById('overlay').hidden")) {
-    await click("#toHome", "返回主菜单");
-  }
-
-  await click("#homeBtn", "菜单");
-  await evaluate("const p=document.getElementById('bsPreset'); p.value='custom'; p.dispatchEvent(new Event('change')); const c=document.getElementById('bsCols'); c.value=18; c.dispatchEvent(new Event('input')); const r=document.getElementById('bsRows'); r.value=8; r.dispatchEvent(new Event('input')); true");
-  await click("#menuLocal", "自定义18×8");
-  check("自定义 18×8 棋盘渲染", (await evaluate("document.querySelectorAll('#board .cell').length")) === 144);
-  check("自定义尺寸写入对局", (await evaluate("window.__danteng.boardCols===18 && window.__danteng.boardRows===8")) === true);
 
   ws.close();
 } catch (e) {

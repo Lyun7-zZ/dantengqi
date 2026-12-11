@@ -8187,7 +8187,7 @@ function glEnsureUI() {
   if (document.getElementById("glBar")) return;
   const style = glEl("style");
   style.textContent = `
-    #glBar{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:6px;flex-wrap:wrap}
+    #glBar{display:flex;gap:6px;margin-left:8px;flex:0 0 auto}
     #glBar button,.glBtn{font:12px/1.4 "Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer}
     #glBar button:hover,.glBtn:hover{background:var(--btn-bg-hover)}
     .glModal{position:fixed;inset:0;z-index:150;background:var(--overlay-bg);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -8210,8 +8210,8 @@ function glEnsureUI() {
   const bLib = glEl("button", "棋谱库");
   const bPos = glEl("button", "保存局面");
   const bImp = glEl("button", "导入");
-  bar.append(bLib, bPos, bImp);
-  document.body.appendChild(bar);
+  bar.append(bLib);
+  document.querySelector(".topbar").insertBefore(bar, document.getElementById("homeBtn"));
 
   const rbar = glEl("div", "", "glRow");
   rbar.id = "glResultBar";
@@ -8280,7 +8280,13 @@ function glEnsureUI() {
     head.append(glEl("h3", "本地棋谱库"));
     const closeBtn = glEl("button", "关闭", "glBtn");
     closeBtn.onclick = close;
-    head.appendChild(closeBtn);
+    const glSavePos = glEl("button", "保存当前局面", "glBtn");
+    glSavePos.id = "glSavePos";
+    glSavePos.onclick = () => bPos.click();
+    const glImport = glEl("button", "导入", "glBtn");
+    glImport.id = "glImport";
+    glImport.onclick = () => bImp.click();
+    head.append(glSavePos, glImport, closeBtn);
     card.appendChild(head);
     card.appendChild(glEl("small", "默认仅保存在本机浏览器；可导出 JSON 备份。"));
     const tabs = glEl("div", "", "glRow");
