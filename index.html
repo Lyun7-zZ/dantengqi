@@ -77,6 +77,18 @@
     </footer>
   </div>
 
+  <div class="overlay" id="uiDialogOverlay" hidden>
+    <div class="panel uiDialog" role="document">
+      <h2 id="uiDialogTitle">确认</h2>
+      <p id="uiDialogMessage" class="sub"></p>
+      <input id="uiDialogInput" type="text" hidden />
+      <div class="panelActions">
+        <button class="btn ghost" id="uiDialogCancel" type="button">取消</button>
+        <button class="btn primary" id="uiDialogOk" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 摸鱼遮挡：按 ~ / ` 切换成假 build log；再按恢复 -->
@@ -161,7 +173,7 @@
           <b>游戏规则</b><span>棋盘、行动、胜负与计时</span>
         </button>
         <button class="menuItem" id="menuSlots">
-          <b>对局记录</b><span>掉线封存的棋局，可导出</span>
+          <b>棋谱与存档</b><span>已完对局 · 暂存续弈 · 收藏局面</span>
         </button>
         <button class="menuItem" id="menuSettings">
           <b>设置</b><span>计时、悔棋与主题</span>
@@ -343,7 +355,7 @@
   <div class="overlay" id="saveOverlay" hidden>
     <div class="panel">
       <h2>封存对局</h2>
-      <p class="sub">最多 3 个存档位，可在「对局记录」中查看或导出</p>
+      <p class="sub">最多 3 个存档位，可在「棋谱与存档」中查看或导出</p>
       <input id="saveName" class="roomInput" maxlength="40" spellcheck="false" />
       <div class="panelActions">
         <button class="btn ghost" id="saveCancel">取消</button>
@@ -355,9 +367,10 @@
   <!-- 对局记录 -->
   <div class="overlay" id="slotsOverlay" hidden>
     <div class="panel">
-      <h2>对局记录</h2>
+      <h2>暂存续弈</h2>
       <div id="slotList" class="slotList"></div>
       <div class="panelActions">
+        <button class="btn ghost" id="slotsLibrary">棋谱与存档</button>
         <button class="btn primary" id="slotsClose">关闭</button>
       </div>
     </div>

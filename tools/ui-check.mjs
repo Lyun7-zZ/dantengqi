@@ -220,7 +220,7 @@ try {
   check("列标签不再作为墙位响应", (await state("g.preview === null")) === true);
 
   // 7. 重新开始（会弹确认框，脚本自动接受）
-  await evaluate("window.confirm = () => true; true");
+  await evaluate("window.__uiAutoConfirm = true; true");
   await click("#homeBtn", "菜单");
   await sleep(120);
   await click('[data-gm="restart"]', "重新开始");
@@ -283,7 +283,7 @@ try {
   // 10b. 关闭超时代走后，超时判负
   await click("#homeBtn", "菜单");
   await sleep(150);
-  await evaluate("window.confirm = () => true; true");
+  await evaluate("window.__uiAutoConfirm = true; true");
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(200);
   await click("#menuLocal", "玩家对战");
@@ -328,7 +328,7 @@ try {
   // 11. 人机：从主菜单进入“人机 · 普通”
   await click("#homeBtn", "菜单");
   await sleep(150);
-  await evaluate("window.confirm = () => true; true");
+  await evaluate("window.__uiAutoConfirm = true; true");
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(200);
   await click("#menuAI", "人机对战");
@@ -409,7 +409,7 @@ try {
     && (await evaluate("document.getElementById('gameMenuOverlay').hidden")) === true);
 
   await click("#homeBtn", "菜单");
-  await evaluate("window.confirm = () => true; true");
+  await evaluate("window.__uiAutoConfirm = true; true");
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(150);
   check("可以从游戏菜单返回主菜单",
@@ -556,7 +556,7 @@ try {
   check("棋谱库工具栏存在", (await evaluate("!!document.getElementById('glBar')")) === true);
   check("宗师+测试入口存在",
     (await evaluate("[...document.querySelectorAll('[data-level]')].some(b=>b.dataset.level==='grandmasterPlus')")) === true);
-  await evaluate("window.prompt = () => '自动测试局面'; true");
+  await evaluate("window.__uiAutoConfirm = true; window.__uiAutoPrompt = '自动测试局面'; true");
   await evaluate("window.__gl.openLibrary('games'); true");
   await sleep(120);
   check("顶栏棋谱库可打开", (await evaluate("!!document.querySelector('.glModal:not([hidden])')")) === true);

@@ -260,6 +260,7 @@ function buildBoard() {
   for (let p = 0; p < 2; p++) {
     const d = document.createElement("div");
     d.className = `piece p${p}`;
+    d.innerHTML = `<span class="piece-mark" aria-hidden="true">${p === 0 ? "○" : "◆"}</span>`;
     piecesEl.appendChild(d);
     pieceEls.push(d);
   }
@@ -1267,7 +1268,7 @@ function ensureGameMenu() {
     </div>`;
   ov.appendChild(panel);
   document.body.appendChild(ov);
-  ov.addEventListener("click", (e) => {
+  ov.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-gm]");
     if (!btn) return;
     const action = btn.dataset.gm;
@@ -1293,7 +1294,7 @@ function ensureGameMenu() {
       S.menuPaused = false;
       restartBtn.click();
     } else if (action === "home") {
-      if (window.confirm("返回主菜单将结束当前对局，确定？")) {
+      if (await uiConfirm("返回主菜单将结束当前对局，确定？")) {
         if (S.mode === "online" && S.started && !S.gameOver) {
           NET.client?.send({ t: "resign" });
           setTimeout(() => { stopNet(); goHome(); }, 300);
@@ -1513,7 +1514,7 @@ el("joinBack").addEventListener("click", () => { netJoin.hidden = true; netMain.
 el("cancelRoom").addEventListener("click", () => { stopNet(); netOverlay.hidden = true; goHome(); });
 el("copyRoom").addEventListener("click", copyRoomLink);
 el("menuRules").addEventListener("click", () => openRules(false));
-el("menuSlots").addEventListener("click", openSlots);
+el("menuSlots").addEventListener("click", () => window.__openLibrary?.("games"));
 el("slotsClose").addEventListener("click", () => { slotsOverlay.hidden = true; });
 el("saveCancel").addEventListener("click", () => { saveOverlay.hidden = true; });
 el("saveConfirm").addEventListener("click", confirmSave);
@@ -1521,9 +1522,9 @@ el("dropSave").addEventListener("click", openSaveDialog);
 el("dropEnd").addEventListener("click", () => { closeDrop(); endOnlineGame({ winner: S.mySeat }); });
 el("menuSettings").addEventListener("click", () => openSettings(false));
 rulesBtn.addEventListener("click", () => openRules(S.started && !S.gameOver));
-el("homeBtn").addEventListener("click", () => {
+el("homeBtn").addEventListener("click", async () => {
   if (S.mode === "online" && S.started && !S.gameOver) {
-    if (!window.confirm("联机对局中离开将判负，确定？")) return;
+    if (!await uiConfirm("联机对局中离开将判负，确定？")) return;
     NET.client?.send({ t: "resign" });
     setTimeout(() => { stopNet(); goHome(); }, 300);
     return;
@@ -1534,10 +1535,11 @@ el("homeBtn").addEventListener("click", () => {
 rulesClose.addEventListener("click", closeRules);
 settingsSave.addEventListener("click", saveSettings);
 settingsCancel.addEventListener("click", closeSettings);
+el("slotsLibrary")?.addEventListener("click", () => { slotsOverlay.hidden = true; window.__openLibrary?.("games"); });
 toHomeBtn.addEventListener("click", goHome);
 
-restartBtn.addEventListener("click", () => {
-  if (S.state && S.state.plies > 0 && !window.confirm("当前对局还没结束，确定重新开始？")) return;
+restartBtn.addEventListener("click", async () => {
+  if (S.state && S.state.plies > 0 && !await uiConfirm("当前对局还没结束，确定重新开始？")) return;
   startGame(S.mode);
 });
 pauseBtn.addEventListener("click", () => {
@@ -1561,8 +1563,8 @@ pauseResumeBtn.addEventListener("click", () => {
 
 pauseSaveBtn.addEventListener("click", savePausedGame);
 
-pauseExitBtn.addEventListener("click", () => {
-  if (!window.confirm("退出后本局结束，确定？")) return;
+pauseExitBtn.addEventListener("click", async () => {
+  if (!await uiConfirm("退出后本局结束，确定？")) return;
   if (S.mode === "online") {
     NET.client?.send({ t: "resign" });
     setTimeout(() => { stopNet(); goHome(); }, 300);
@@ -1634,6 +1636,11 @@ window.addEventListener("keydown", (e) => {
   const typing = e.target instanceof HTMLInputElement
     || e.target instanceof HTMLTextAreaElement
     || e.target?.isContentEditable;
+  if (e.key === "Escape" && !document.getElementById("uiDialogOverlay")?.hidden) {
+    e.preventDefault();
+    uiDialogFinish(null);
+    return;
+  }
   if (e.code === "Backquote" && !typing) {
     e.preventDefault();
     toggleDecoy();
@@ -2149,8 +2156,8 @@ function renderSlots() {
     const del = document.createElement("button");
     del.className = "btn ghost";
     del.textContent = "删除";
-    del.addEventListener("click", () => {
-      if (!window.confirm(`删除存档「${slot.name}」？`)) return;
+    del.addEventListener("click", async () => {
+      if (!await uiConfirm(`删除存档「${slot.name}」？`)) return;
       deleteSlot(slot.id);
       renderSlots();
     });
@@ -2384,10 +2391,10 @@ function glEnsureUI() {
     toast("棋谱已保存");
   };
   rbDown.onclick = () => { if (S.recorder) glDownload(fileName(S.recorder), S.recorder); };
-  rbUp.onclick = () => {
+  rbUp.onclick = async () => {
     if (!S.recorder) return;
     if (S.state?.winner === null) { toast("请先结束本局，再贡献棋谱", true); return; }
-    if (!confirm("自愿贡献本局棋谱到研究库？将上传棋谱与结果，不含姓名/邮箱；可随时停止。")) return;
+    if (!await uiConfirm("自愿贡献本局棋谱到研究库？将上传棋谱与结果，不含姓名/邮箱；可随时停止。")) return;
     if (S.state?.winner !== null) finalizeRecorderForSave("normal_terminal");
     glUpload(S.recorder);
   };
@@ -2406,9 +2413,9 @@ function glEnsureUI() {
   document.body.appendChild(modal);
 
   bLib.addEventListener("click", () => openLibrary());
-  bPos.addEventListener("click", () => {
+  bPos.addEventListener("click", async () => {
     if (!S.state) { toast("还没有棋盘", true); return; }
-    const name = prompt("局面名称", `局面 ${defaultName()}`);
+    const name = await uiPrompt("局面名称", `局面 ${defaultName()}`);
     if (name === null) return;
     savePosition(createPositionRecord({ state: S.state, name, mode: S.mode,
       config: { mode: S.mode, aiSeat: S.aiSeat } }));
@@ -2436,13 +2443,16 @@ function glEnsureUI() {
     head.append(glEl("h3", "本地棋谱库"));
     const closeBtn = glEl("button", "关闭", "glBtn");
     closeBtn.onclick = close;
+    const glSlots = glEl("button", "暂存续弈", "glBtn");
+    glSlots.id = "glSlots";
+    glSlots.onclick = () => { close(); openSlots(); };
     const glSavePos = glEl("button", "保存当前局面", "glBtn");
     glSavePos.id = "glSavePos";
     glSavePos.onclick = () => bPos.click();
     const glImport = glEl("button", "导入", "glBtn");
     glImport.id = "glImport";
     glImport.onclick = () => bImp.click();
-    head.append(glSavePos, glImport, closeBtn);
+    head.append(glSlots, glSavePos, glImport, closeBtn);
     card.appendChild(head);
     card.appendChild(glEl("small", "默认仅保存在本机浏览器；可导出 JSON 备份。"));
     const tabs = glEl("div", "", "glRow");
@@ -2469,12 +2479,12 @@ function glEnsureUI() {
         const bExp = glEl("button", "导出", "glBtn");
         bExp.onclick = () => glDownload(fileName(g), g);
         const bUp = glEl("button", "贡献", "glBtn");
-        bUp.onclick = () => { if (confirm("自愿贡献本局棋谱到研究库？不含姓名/邮箱。")) glUpload(g); };
+        bUp.onclick = async () => { if (await uiConfirm("自愿贡献本局棋谱到研究库？不含姓名/邮箱。")) glUpload(g); };
         const bDel = glEl("button", "删除", "glBtn");
         bDel.onclick = async () => {
-          if (!confirm("删除这条棋谱？")) return;
+          if (!await uiConfirm("删除这条棋谱？")) return;
           const tokens = JSON.parse(localStorage.getItem("danteng.gamelib.deleteTokens") || "{}");
-          if (tokens[g.gameId] && confirm("同时删除研究库中的副本？")) await glRemoteDelete("games", g.gameId);
+          if (tokens[g.gameId] && await uiConfirm("同时删除研究库中的副本？")) await glRemoteDelete("games", g.gameId);
           deleteGame(g.gameId);
           openLibrary("games");
         };
@@ -2507,12 +2517,12 @@ function glEnsureUI() {
         const bExp = glEl("button", "导出", "glBtn");
         bExp.onclick = () => glDownload(fileName({ ...p, kind: "position" }), p);
         const bUp = glEl("button", "贡献", "glBtn");
-        bUp.onclick = () => { if (confirm("自愿贡献该局面到研究库？不含姓名/邮箱。")) glUpload(p); };
+        bUp.onclick = async () => { if (await uiConfirm("自愿贡献该局面到研究库？不含姓名/邮箱。")) glUpload(p); };
         const bDel = glEl("button", "删除", "glBtn");
         bDel.onclick = async () => {
-          if (!confirm("删除这个局面？")) return;
+          if (!await uiConfirm("删除这个局面？")) return;
           const tokens = JSON.parse(localStorage.getItem("danteng.gamelib.deleteTokens") || "{}");
-          if (tokens[p.positionId] && confirm("同时删除研究库中的副本？")) await glRemoteDelete("positions", p.positionId);
+          if (tokens[p.positionId] && await uiConfirm("同时删除研究库中的副本？")) await glRemoteDelete("positions", p.positionId);
           deletePosition(p.positionId);
           openLibrary("positions");
         };
@@ -2567,7 +2577,9 @@ function ensureReplayBar() {
     <button class="btn ghost" data-rp="library">棋谱库</button>
     <button class="btn ghost" data-rp="trace">轨迹：近5手</button>
     <button class="btn primary" data-rp="close">退出复盘</button>`;
-  document.body.appendChild(bar);
+  const replayStage = document.querySelector(".stage");
+  if (replayStage) replayStage.insertBefore(bar, boardWrap);
+  else document.body.appendChild(bar);
   bar.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-rp]");
     if (!btn) return;
@@ -2885,3 +2897,68 @@ document.querySelectorAll(".overlay").forEach((o) => {
   o.setAttribute("role", "dialog");
   o.setAttribute("aria-modal", "true");
 });
+
+/* 统一异步确认/输入弹窗：替换浏览器原生 confirm/prompt。 */
+let uiDialogResolve = null;
+let uiDialogReturnFocus = null;
+
+function uiDialogFinish(value) {
+  const ov = document.getElementById("uiDialogOverlay");
+  if (!ov || ov.hidden) return;
+  ov.hidden = true;
+  const resolve = uiDialogResolve;
+  uiDialogResolve = null;
+  const returnTo = uiDialogReturnFocus;
+  uiDialogReturnFocus = null;
+  if (returnTo && typeof returnTo.focus === "function") returnTo.focus();
+  if (resolve) resolve(value);
+}
+
+function uiConfirm(message, { title = "请确认" } = {}) {
+  if (window.__uiAutoConfirm === true) return Promise.resolve(true);
+  const ov = document.getElementById("uiDialogOverlay");
+  const input = document.getElementById("uiDialogInput");
+  ov.querySelector("#uiDialogTitle").textContent = title;
+  ov.querySelector("#uiDialogMessage").textContent = message;
+  input.hidden = true;
+  ov.querySelector("#uiDialogOk").textContent = "确定";
+  uiDialogReturnFocus = document.activeElement;
+  ov.hidden = false;
+  ov.querySelector("#uiDialogOk").focus();
+  return new Promise((resolve) => { uiDialogResolve = resolve; });
+}
+
+function uiPrompt(message, defaultValue = "", { title = "请输入" } = {}) {
+  if (window.__uiAutoConfirm === true) {
+    return Promise.resolve(window.__uiAutoPrompt !== undefined ? window.__uiAutoPrompt : defaultValue);
+  }
+  const ov = document.getElementById("uiDialogOverlay");
+  const input = document.getElementById("uiDialogInput");
+  ov.querySelector("#uiDialogTitle").textContent = title;
+  ov.querySelector("#uiDialogMessage").textContent = message;
+  input.hidden = false;
+  input.value = defaultValue;
+  ov.querySelector("#uiDialogOk").textContent = "保存";
+  uiDialogReturnFocus = document.activeElement;
+  ov.hidden = false;
+  input.focus();
+  input.select();
+  return new Promise((resolve) => { uiDialogResolve = resolve; });
+}
+
+document.getElementById("uiDialogOk")?.addEventListener("click", () => {
+  const input = document.getElementById("uiDialogInput");
+  uiDialogFinish(input.hidden ? true : (input.value.trim() || null));
+});
+document.getElementById("uiDialogCancel")?.addEventListener("click", () => uiDialogFinish(null));
+document.getElementById("uiDialogOverlay")?.addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) uiDialogFinish(null);
+});
+document.getElementById("uiDialogInput")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const input = e.currentTarget;
+    uiDialogFinish(input.value.trim() || null);
+  }
+});
+

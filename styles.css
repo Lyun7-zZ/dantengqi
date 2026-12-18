@@ -2185,3 +2185,18 @@ body.replaying .topbar #glBar button { pointer-events: none; opacity: 0.45; }
 
 #overlay #glResultBar { background: transparent; border-top: 0; padding: 10px 0 0; margin: 0; grid-column: auto; grid-row: auto; }
 #overlay #glResultBar .glBtn { padding: 7px 12px; }
+
+.piece-mark { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:calc(var(--h) / var(--rows) * 0.32); line-height:1; opacity:.72; pointer-events:none; color:var(--p0-ink); }
+.piece.p1 .piece-mark { color:var(--p1-ink); }
+.piece.ghost .piece-mark { opacity:.28; }
+[data-theme=terminal] .piece-mark { display:none; }
+
+body.replaying .stage { flex-direction:column; justify-content:flex-start; gap:8px; padding-top:8px; }
+.stage .replayBar { position:static; transform:none; top:auto; bottom:auto; margin:0 auto; z-index:2; max-width:96vw; }
+html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh - 290px), calc((100vw - 72px) * var(--rows) / var(--cols))), 720px); }
+@media (pointer: coarse) { body.replaying .touchModes { display:none; } }
+@media (prefers-contrast: more) {
+  .board { border-width:2px; }
+  .btn, .menuItem, .sizePicker, .clock { border-color:var(--text); }
+  .slot .bar { box-shadow:0 0 0 1px var(--text); }
+}
