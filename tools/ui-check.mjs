@@ -220,7 +220,10 @@ try {
   check("列标签不再作为墙位响应", (await state("g.preview === null")) === true);
 
   // 7. 重新开始（会弹确认框，脚本自动接受）
-  await click("#restart", "重新开始");
+  await evaluate("window.confirm = () => true; true");
+  await click("#homeBtn", "菜单");
+  await sleep(120);
+  await click('[data-gm="restart"]', "重新开始");
   await sleep(200);
   check("重新开始后回到初始局面",
     (await state("s.plies === 0 && s.wallsPlaced === 0 && s.players[0].c === 0 && s.players[0].r === 11")) === true);
@@ -531,6 +534,10 @@ try {
   await sleep(150);
   check("重复点击复盘不叠加",
     (await evaluate("document.querySelectorAll('#replayBar').length === 1 && document.querySelectorAll('#replayLayer').length === 1")) === true);
+  await click('[data-rp="trace"]', "轨迹：全部");
+  check("复盘轨迹可切换全部", (await evaluate("document.querySelector('[data-rp=\"trace\"]').textContent.includes('全部')")) === true);
+  await click('[data-rp="trace"]', "轨迹：近5手");
+  check("复盘轨迹可切回近5手", (await evaluate("document.querySelector('[data-rp=\"trace\"]').textContent.includes('近5手')")) === true);
   await click('[data-rp="settings"]', "复盘设置");
   check("复盘时可打开设置", (await evaluate("!document.getElementById('settingsOverlay').hidden")) === true);
   await click("#settingsCancel", "取消");

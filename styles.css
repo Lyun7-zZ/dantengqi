@@ -2059,16 +2059,16 @@ html[data-play="async"] .slot.reject .bar {
   border-radius: 6px; font: 9px/13px monospace; text-align: center;
   color: var(--bg); background: var(--muted); z-index: 7;
 }
-.slot.replay-owner0 .bar { background: var(--p0) !important; }
-.slot.replay-owner1 .bar { background: var(--p1) !important; }
+.slot.replay-owner0 .bar { background: var(--p0); }
+.slot.replay-owner1 .bar { background: var(--p1); }
 .slot.replay-owner0 .wallStep { background: var(--p0); color: var(--p0-ink); }
 .slot.replay-owner1 .wallStep { background: var(--p1); color: var(--p1-ink); }
 body.replaying .actionbar { opacity: 0.55; }
 @media (max-width: 560px) { .replayBar { top: 62px; gap: 4px; padding: 6px; } .replayBar .rpInfo { min-width: 64px; font-size: 11px; } }
 
-.replayBar { top: auto !important; bottom: 76px !important; }
+.replayBar { top: auto; bottom: 76px; }
 .slot .wallStep {
-  left: 50% !important; top: 50% !important; right: auto !important;
+  left: 50%; top: 50%; right: auto;
   transform: translate(-50%, -50%);
   min-width: 14px; height: 14px; line-height: 14px;
   font-size: 10px; z-index: 9; pointer-events: none;
@@ -2077,8 +2077,8 @@ body.replaying .actionbar { opacity: 0.55; }
 #replayLayer .rpStep { font-size: 0.3px; }
 #replayLayer .rpStepBg { opacity: 0.82; }
 
-.replayBar { top: 58px !important; bottom: auto !important; }
-@media (max-width: 560px) { .replayBar { top: 52px !important; } }
+.replayBar { top: 58px; bottom: auto; }
+@media (max-width: 560px) { .replayBar { top: 52px; } }
 
 body.replaying .topbar .btn,
 body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
@@ -2173,3 +2173,15 @@ html[data-theme] .boardWrap {
   .boardWrap { --wall-w: calc(100% / var(--cols) * 0.55); --wall-h: calc(100% / var(--rows) * 0.55); }
   .board { touch-action: manipulation; }
 }
+
+#replayLayer .rpArrow.p1 { stroke-dasharray: 0.14 0.08; }
+.slot.replay-owner1 .wallStep { border-radius: 3px; }
+.slot.replay-owner0 .wallStep { border-radius: 50%; }
+body.replaying .topbar { opacity: 0.65; }
+body.replaying .topbar #glBar button { pointer-events: none; opacity: 0.45; }
+
+/* 顶栏收口：规则/棋谱库/重新开始统一进对局菜单 */
+#rulesBtn, #restart, #glBar { display: none !important; }
+
+#overlay #glResultBar { background: transparent; border-top: 0; padding: 10px 0 0; margin: 0; grid-column: auto; grid-row: auto; }
+#overlay #glResultBar .glBtn { padding: 7px 12px; }
