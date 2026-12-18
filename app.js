@@ -1048,7 +1048,7 @@ function syncStartOptionUI() {
 function startGame(mode) {
   if (window.__dantengHandoff?.("turn", mode)) return;
   if ((mode === "neural" || mode === "experiment") && (S.boardCols !== 10 || S.boardRows !== 12)) {
-    toast("该 AI 档位仅支持休闲 12×12 棋盘，请先切换棋盘尺寸", true);
+    toast("该 AI 档位需要旧的 10×12 棋盘，当前三档预设未开放", true);
     return;
   }
   resultFull.hidden = true;
@@ -1917,10 +1917,13 @@ function showServerDice(msg) {
   if (msg.stage === "side") {
     const mine = msg.picker === NET.seat;
     diceSub.textContent = mine ? "请选择你执哪一边" : "对方正在选择执边…";
+    const sideCols = S.state?.cols ?? S.boardCols ?? 18;
+    const sideRows = S.state?.rows ?? S.boardRows ?? 18;
+    const rightName = COL_NAMES[sideCols - 1] ?? String(sideCols);
     renderChoices(mine
       ? [
-        { label: "执左（A-12）", primary: true, side: 0, onClick: () => NET.client.send({ t: "choice", side: 0 }) },
-        { label: "执右（J-12）", side: 1, onClick: () => NET.client.send({ t: "choice", side: 1 }) },
+        { label: `执左（A-${sideRows}）`, primary: true, side: 0, onClick: () => NET.client.send({ t: "choice", side: 0 }) },
+        { label: `执右（${rightName}-${sideRows}）`, side: 1, onClick: () => NET.client.send({ t: "choice", side: 1 }) },
       ]
       : []);
   }
@@ -2793,8 +2796,14 @@ function initSizePicker() {
       btn.setAttribute("aria-hidden", "true");
     });
   };
-  preset.onchange = apply;
-  preset.value = DEFAULT_BOARD_PRESET;
+  preset.onchange = () => {
+    try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch {}
+    apply();
+  };
+  try {
+    const saved = localStorage.getItem("danteng.boardPreset.v1");
+    if (saved && BOARD_PRESETS[saved]) preset.value = saved;
+  } catch {}
   apply();
 }
 initSizePicker();
@@ -2808,3 +2817,29 @@ if (pendingStart && !demo) {
     startGame(pendingStart);
   }
 }
+
+/* 触屏操作模式：默认走子；切到放墙时屏蔽格子命中并扩大墙槽。 */
+(() => {
+  const modes = document.getElementById("touchModes");
+  if (!modes) return;
+  const setMode = (mode) => {
+    boardWrap.dataset.touchMode = mode;
+    modes.querySelectorAll("[data-touch]").forEach((b) => {
+      const on = b.dataset.touch === mode;
+      b.classList.toggle("primary", on);
+      b.classList.toggle("ghost", !on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  };
+  modes.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-touch]");
+    if (b) setMode(b.dataset.touch);
+  });
+  setMode("move");
+})();
+
+/* 基础弹窗语义：每个 .overlay 都是模态对话框。 */
+document.querySelectorAll(".overlay").forEach((o) => {
+  o.setAttribute("role", "dialog");
+  o.setAttribute("aria-modal", "true");
+});

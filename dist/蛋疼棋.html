@@ -105,11 +105,11 @@
   --line: #4b3423;
   --text: #f6ead7;
   --muted: #c3aa8b;
-  --p0: #f0d9ab;
+  --p0: #fff2d6;
   --p0-dark: #b98d58;
-  --p1: #d9a66d;
+  --p1: #231209;
   --p1-dark: #4a2d1b;
-  --wall: #d6ad77;
+  --wall: #ffe4b5;
   --danger: #ff7b6b;
   --bg-glow: #3a2416;
   --chrome-bg: rgba(31, 21, 14, 0.78);
@@ -152,21 +152,21 @@
   --board-texture:
     repeating-linear-gradient(90deg, rgba(70, 38, 15, 0.16) 0 2px, transparent 2px 11px),
     repeating-linear-gradient(0deg, rgba(255, 225, 180, 0.05) 0 1px, transparent 1px 9px);
-  --cell-a: #9a6b40;
-  --cell-b: #a47447;
+  --cell-a: #7a5230;
+  --cell-b: #855a36;
   --cell-border: rgba(255, 236, 200, 0.07);
   --cell-texture: repeating-linear-gradient(90deg, rgba(65, 35, 14, 0.10) 0 2px, transparent 2px 9px);
   --wall-preview: #fff4df;
   --p0-hi: #fff6df;
-  --p1-hi: #a97748;
+  --p1-hi: #ffd27a;
   --p0-ink: #2a190d;
   --p1-ink: #f8ead8;
   --piece0-bg: radial-gradient(circle at 35% 30%, #fff6df, #b98d58);
-  --piece1-bg: radial-gradient(circle at 35% 30%, #a97748, #4a2d1b);
-  --piece-ring: rgba(255, 246, 226, 0.78);
+  --piece1-bg: radial-gradient(circle at 35% 30%, #5a341c, #231209);
+  --piece-ring: rgba(255, 210, 122, 0.95);
   --piece-shadow: 0 6px 14px rgba(40, 20, 8, 0.55);
   --ghost0: rgba(240, 217, 171, 0.48);
-  --ghost1: rgba(139, 90, 54, 0.55);
+  --ghost1: rgba(255, 210, 122, 0.55);
   --ghost-ring: rgba(255, 247, 232, 0.92);
   --highlight-line: rgba(255, 244, 223, 0.72);
   --bank-tag-bg: #fff4df;
@@ -182,10 +182,10 @@
   --panel: #fbf5e9;
   --line: #d8c6a8;
   --text: #2a2118;
-  --muted: #7a674f;
+  --muted: #5e4e3a;
   --p0: #2b4c6f;
   --p0-dark: #1b344d;
-  --p1: #b4432f;
+  --p1: #9e2f1e;
   --p1-dark: #7e2b1d;
   --wall: #4a3a2a;
   --danger: #b33a3a;
@@ -202,12 +202,12 @@
   --panel-shadow: 0 30px 80px rgba(70, 48, 22, 0.22);
   --btn-bg: #f2e6d2;
   --btn-bg-hover: #e9dbc3;
-  --btn-primary-1: #5a7fa3;
-  --btn-primary-2: #2b4c6f;
+  --btn-primary-1: #2b4c6f;
+  --btn-primary-2: #1b344d;
   --btn-primary-border: #2b4c6f;
   --btn-primary-ink: #ffffff;
-  --btn-primary-hover-1: #6b92b5;
-  --btn-primary-hover-2: #34597a;
+  --btn-primary-hover-1: #365f86;
+  --btn-primary-hover-2: #27486a;
   --input-focus: rgba(43, 76, 111, 0.55);
   --menu-hover-bg: #f1e4cd;
   --mode-hover-border: #b9a786;
@@ -1601,7 +1601,7 @@ html[data-play="async"] .slot.reject .bar {
   --p0-dark: #2ea043;
   --p1: #ffa657;
   --p1-dark: #bb6a1a;
-  --wall: #3d4a57;
+  --wall: #8b949e;
   --danger: #ff7b72;
   --radius: 2px;
 
@@ -1618,12 +1618,12 @@ html[data-play="async"] .slot.reject .bar {
   --panel-shadow: none;
   --btn-bg: #0d131a;
   --btn-bg-hover: #151d26;
-  --btn-primary-1: #238636;
-  --btn-primary-2: #1a6b2b;
+  --btn-primary-1: #1b6e2d;
+  --btn-primary-2: #145622;
   --btn-primary-border: #2ea043;
   --btn-primary-ink: #e6edf3;
-  --btn-primary-hover-1: #2ea043;
-  --btn-primary-hover-2: #238636;
+  --btn-primary-hover-1: #238636;
+  --btn-primary-hover-2: #1b6e2d;
   --input-focus: rgba(46, 160, 67, 0.65);
   --menu-hover-bg: #111820;
   --mode-hover-border: #2f3b49;
@@ -1836,7 +1836,7 @@ html[data-play="async"] .slot.reject .bar {
 [data-theme="terminal"] .slot .bar {
   border-radius: 0;
   box-shadow: none;
-  background: #3d4a57;
+  background: #8b949e;
 }
 
 [data-theme="terminal"] .slot:hover .bar { opacity: 0.35; }
@@ -2141,6 +2141,59 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
 .sizePicker select { background:var(--input-bg); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:5px 8px; font:inherit; }
 .sizePicker #bsWarn { color:var(--danger); font-size:11px; }
 
+
+/* ===== 2026-12-18 UI/UX P0 修正 ===== */
+/* 棋盘严格按剩余视口与可用宽度计算，避免手机/平板横向溢出 */
+html[data-theme] .boardWrap {
+  --h: clamp(220px, min(calc(100dvh - 230px), calc((100vw - 72px) * var(--rows) / var(--cols))), 720px);
+}
+.panel { max-height: 92dvh; overflow-y: auto; }
+.toast { z-index: 200; }
+.toast.error { z-index: 201; }
+.thinking { z-index: 25; }
+
+@media (max-width: 960px) {
+  .topbar { gap: 8px; padding: 10px 12px; flex-wrap: nowrap; }
+  .brand .ver { display: none; }
+  .topbar .meta { display: none; }
+  .topbar .btn, #glBar button { padding: 6px 9px; font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .topbar { gap: 5px; padding: 7px 8px; }
+  .brand { font-size: 14px; letter-spacing: 0.02em; }
+  .brand .ver, .topbar .meta, #rulesBtn, #restart, #glBar { display: none; }
+  .clocks { gap: 3px; }
+  .clock { padding: 3px 5px; column-gap: 4px; }
+  .clockBank { display: none; }
+  .clockMain { font-size: 12px; }
+  .dot { width: 8px; height: 8px; }
+  #homeBtn { margin-left: auto; padding: 7px 10px; }
+  .stage { padding: 6px 8px; }
+  .boardWrap { gap: 3px; }
+  .actionbar { padding: 7px 8px; gap: 5px; flex-wrap: wrap; }
+  .status { flex: 1 1 100%; min-height: 16px; font-size: 11px; }
+  .actionButtons { margin-left: 0; width: 100%; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .actionButtons .btn { min-height: 40px; padding: 7px 11px; }
+  .panel.home { width: min(430px, 94vw); padding: 14px; }
+  .sizePicker { padding: 6px 8px; flex-wrap: wrap; }
+  .replayBar { max-width: 96vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+:focus-visible { outline: 2px solid var(--p0); outline-offset: 2px; }
+
+.touchModes { display:none; gap:4px; }
+@media (pointer: coarse) {
+  .touchModes { display:flex; flex:1 1 100%; justify-content:center; gap:6px; }
+  .touchModes .btn { min-height:44px; flex:1; }
+  .boardWrap[data-touch-mode=move] .walls { pointer-events:none; }
+  .boardWrap[data-touch-mode=wall] .cells { pointer-events:none; }
+  .boardWrap { --wall-w: calc(100% / var(--cols) * 0.55); --wall-h: calc(100% / var(--rows) * 0.55); }
+  .board { touch-action: manipulation; }
+}
+
 </style>
 </head>
 <body>
@@ -2185,7 +2238,11 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
     </main>
 
     <footer class="actionbar">
-      <div class="status" id="status">点击格子移动，或点击格线放墙</div>
+      <div class="status" id="status" aria-live="polite">点击格子移动，或点击格线放墙</div>
+      <div class="touchModes" id="touchModes" role="group" aria-label="触屏操作模式">
+        <button type="button" data-touch="move" class="btn ghost">走子</button>
+        <button type="button" data-touch="wall" class="btn ghost">放墙</button>
+      </div>
       <div class="actionButtons">
         <button class="btn ghost" id="pause" hidden>暂停</button>
         <button class="btn ghost" id="resign" hidden>认输</button>
@@ -2197,7 +2254,7 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
     </footer>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 摸鱼遮挡：按 ~ / ` 切换成假 build log；再按恢复 -->
   <div class="decoy" id="decoy" hidden>
@@ -2239,7 +2296,7 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
           <b>人机对战</b><span>简单 / 普通 / 困难 / 大师 / 宗师 / 地狱</span>
         </button>
         <button class="menuItem" id="menuNet">
-          <b>联机对战</b><span>房间码 · 点对点直连</span>
+          <b>联机对战</b><span>房间码 · 服务器联机</span>
         </button>
       </div>
 
@@ -2260,7 +2317,7 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
           <b>宗师</b><span>计划会走 · 必经路保护 · 更深收官</span>
         </button>
         <button class="menuItem" data-level="grandmasterPlus">
-          <b>宗师+（测试版）</b><span>冻结 H1+C · 3 秒 · 未达正式 70/10</span>
+          <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
         </button>
         <button class="menuItem" data-level="neural">
           <b>AI</b><span>ML 策略网络 + 3 秒搜索，棋力约宗师+</span>
@@ -2375,11 +2432,11 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
         <p>双方各一枚，从左下角 / 右下角出发。两枚棋子可以站在同一格，互不阻挡。</p>
         <h3>开局</h3>
         <p>双方各掷一颗骰子，点数相同则重掷。点数大的一方在「先手」和「选边」中二选一：
-          选了先手，就由对方选择执左（A-12）或执右（J-12）；选了选边，就由对方先手。</p>
+          选了先手，就由对方选择执左（左下角）或执右（右下角）；选了选边，就由对方先手。</p>
         <h3>行动</h3>
         <p>每回合二选一：向上下左右移动一格，或封一面长度为 1 的墙。墙对双方都阻挡。</p>
         <h3>墙</h3>
-        <p>墙位共 228 个（内部 218 + 终点线 10）。不设单人上限。任何一面墙落下后，
+        <p>墙位数量随棋盘尺寸变化（快速 8×8 为 120 个、休闲 12×12 为 276 个、标准 18×18 为 630 个）。不设单人上限。任何一面墙落下后，
           双方都必须仍有一条通往终点的路，否则不允许放置。</p>
         <h3>胜负</h3>
         <p>走到第 1 行、并从上方无墙的一列越出棋盘，即为“到达”。</p>
@@ -2401,7 +2458,7 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
         <h3>联机</h3>
         <p>没有先后手。房主执左，加入的人执右。双方各自选定，服务器一起结算。两边的计时同时倒数。</p>
         <h3>棋盘</h3>
-        <p>棋盘有快速 8×8、休闲 12×12、标准 18×18 三档。下方为起点线，上方为终点线。</p>
+        <p>异步模式固定使用 10×12 棋盘。下方为起点线，上方为终点线。</p>
         <h3>行动</h3>
         <p>每回合双方同时只做一件事：走一格、走两格、放一面墙、存一个行动点，或在第 1 行越线。走两格必须已经存有 1 点，存点最多 1 个。</p>
         <h3>墙</h3>
@@ -6951,7 +7008,7 @@ function syncStartOptionUI() {
 function startGame(mode) {
   if (window.__dantengHandoff?.("turn", mode)) return;
   if ((mode === "neural" || mode === "experiment") && (S.boardCols !== 10 || S.boardRows !== 12)) {
-    toast("该 AI 档位仅支持休闲 12×12 棋盘，请先切换棋盘尺寸", true);
+    toast("该 AI 档位需要旧的 10×12 棋盘，当前三档预设未开放", true);
     return;
   }
   resultFull.hidden = true;
@@ -7820,10 +7877,13 @@ function showServerDice(msg) {
   if (msg.stage === "side") {
     const mine = msg.picker === NET.seat;
     diceSub.textContent = mine ? "请选择你执哪一边" : "对方正在选择执边…";
+    const sideCols = S.state?.cols ?? S.boardCols ?? 18;
+    const sideRows = S.state?.rows ?? S.boardRows ?? 18;
+    const rightName = COL_NAMES[sideCols - 1] ?? String(sideCols);
     renderChoices(mine
       ? [
-        { label: "执左（A-12）", primary: true, side: 0, onClick: () => NET.client.send({ t: "choice", side: 0 }) },
-        { label: "执右（J-12）", side: 1, onClick: () => NET.client.send({ t: "choice", side: 1 }) },
+        { label: `执左（A-${sideRows}）`, primary: true, side: 0, onClick: () => NET.client.send({ t: "choice", side: 0 }) },
+        { label: `执右（${rightName}-${sideRows}）`, side: 1, onClick: () => NET.client.send({ t: "choice", side: 1 }) },
       ]
       : []);
   }
@@ -8696,8 +8756,14 @@ function initSizePicker() {
       btn.setAttribute("aria-hidden", "true");
     });
   };
-  preset.onchange = apply;
-  preset.value = DEFAULT_BOARD_PRESET;
+  preset.onchange = () => {
+    try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch {}
+    apply();
+  };
+  try {
+    const saved = localStorage.getItem("danteng.boardPreset.v1");
+    if (saved && BOARD_PRESETS[saved]) preset.value = saved;
+  } catch {}
   apply();
 }
 initSizePicker();
@@ -8711,6 +8777,32 @@ if (pendingStart && !demo) {
     startGame(pendingStart);
   }
 }
+
+/* 触屏操作模式：默认走子；切到放墙时屏蔽格子命中并扩大墙槽。 */
+(() => {
+  const modes = document.getElementById("touchModes");
+  if (!modes) return;
+  const setMode = (mode) => {
+    boardWrap.dataset.touchMode = mode;
+    modes.querySelectorAll("[data-touch]").forEach((b) => {
+      const on = b.dataset.touch === mode;
+      b.classList.toggle("primary", on);
+      b.classList.toggle("ghost", !on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  };
+  modes.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-touch]");
+    if (b) setMode(b.dataset.touch);
+  });
+  setMode("move");
+})();
+
+/* 基础弹窗语义：每个 .overlay 都是模态对话框。 */
+document.querySelectorAll(".overlay").forEach((o) => {
+  o.setAttribute("role", "dialog");
+  o.setAttribute("aria-modal", "true");
+});
 
 }
 
@@ -11754,15 +11846,15 @@ let play = urlPlay === "async" || urlPlay === "turn"
 const COPY = {
   turn: {
     sub: "回合制 · 轮流行动，大师会深搜",
-    ai: "简单 / 普通 / 困难 / 大师 / 宗师 / AI / 地狱",
-    net: "房间码 · 点对点直连",
+    ai: "简单 / 普通 / 困难 / 大师 / 宗师 / 地狱",
+    net: "房间码 · 服务器联机",
     hard: "会预判你的应手",
     master: "六层搜索 + 锁路计划",
   },
   async: {
-    sub: "异步 · 双方同时行动",
+    sub: "异步 · 双方同时行动（固定 10×12）",
     ai: "简单 / 普通 / 困难 / 大师",
-    net: "房间码 · 房主执左",
+    net: "房间码 · 服务器联机（10×12）",
     hard: "会猜你这一步怎么走",
     master: "连你可能放的墙一起算",
   },

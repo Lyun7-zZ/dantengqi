@@ -61,7 +61,11 @@
     </main>
 
     <footer class="actionbar">
-      <div class="status" id="status">点击格子移动，或点击格线放墙</div>
+      <div class="status" id="status" aria-live="polite">点击格子移动，或点击格线放墙</div>
+      <div class="touchModes" id="touchModes" role="group" aria-label="触屏操作模式">
+        <button type="button" data-touch="move" class="btn ghost">走子</button>
+        <button type="button" data-touch="wall" class="btn ghost">放墙</button>
+      </div>
       <div class="actionButtons">
         <button class="btn ghost" id="pause" hidden>暂停</button>
         <button class="btn ghost" id="resign" hidden>认输</button>
@@ -73,7 +77,7 @@
     </footer>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 摸鱼遮挡：按 ~ / ` 切换成假 build log；再按恢复 -->
   <div class="decoy" id="decoy" hidden>
@@ -115,7 +119,7 @@
           <b>人机对战</b><span>简单 / 普通 / 困难 / 大师 / 宗师 / 地狱</span>
         </button>
         <button class="menuItem" id="menuNet">
-          <b>联机对战</b><span>房间码 · 点对点直连</span>
+          <b>联机对战</b><span>房间码 · 服务器联机</span>
         </button>
       </div>
 
@@ -136,7 +140,7 @@
           <b>宗师</b><span>计划会走 · 必经路保护 · 更深收官</span>
         </button>
         <button class="menuItem" data-level="grandmasterPlus">
-          <b>宗师+（测试版）</b><span>冻结 H1+C · 3 秒 · 未达正式 70/10</span>
+          <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
         </button>
         <button class="menuItem" data-level="neural">
           <b>AI</b><span>ML 策略网络 + 3 秒搜索，棋力约宗师+</span>
@@ -251,11 +255,11 @@
         <p>双方各一枚，从左下角 / 右下角出发。两枚棋子可以站在同一格，互不阻挡。</p>
         <h3>开局</h3>
         <p>双方各掷一颗骰子，点数相同则重掷。点数大的一方在「先手」和「选边」中二选一：
-          选了先手，就由对方选择执左（A-12）或执右（J-12）；选了选边，就由对方先手。</p>
+          选了先手，就由对方选择执左（左下角）或执右（右下角）；选了选边，就由对方先手。</p>
         <h3>行动</h3>
         <p>每回合二选一：向上下左右移动一格，或封一面长度为 1 的墙。墙对双方都阻挡。</p>
         <h3>墙</h3>
-        <p>墙位共 228 个（内部 218 + 终点线 10）。不设单人上限。任何一面墙落下后，
+        <p>墙位数量随棋盘尺寸变化（快速 8×8 为 120 个、休闲 12×12 为 276 个、标准 18×18 为 630 个）。不设单人上限。任何一面墙落下后，
           双方都必须仍有一条通往终点的路，否则不允许放置。</p>
         <h3>胜负</h3>
         <p>走到第 1 行、并从上方无墙的一列越出棋盘，即为“到达”。</p>
@@ -277,7 +281,7 @@
         <h3>联机</h3>
         <p>没有先后手。房主执左，加入的人执右。双方各自选定，服务器一起结算。两边的计时同时倒数。</p>
         <h3>棋盘</h3>
-        <p>棋盘有快速 8×8、休闲 12×12、标准 18×18 三档。下方为起点线，上方为终点线。</p>
+        <p>异步模式固定使用 10×12 棋盘。下方为起点线，上方为终点线。</p>
         <h3>行动</h3>
         <p>每回合双方同时只做一件事：走一格、走两格、放一面墙、存一个行动点，或在第 1 行越线。走两格必须已经存有 1 点，存点最多 1 个。</p>
         <h3>墙</h3>

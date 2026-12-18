@@ -85,11 +85,11 @@
   --line: #4b3423;
   --text: #f6ead7;
   --muted: #c3aa8b;
-  --p0: #f0d9ab;
+  --p0: #fff2d6;
   --p0-dark: #b98d58;
-  --p1: #d9a66d;
+  --p1: #231209;
   --p1-dark: #4a2d1b;
-  --wall: #d6ad77;
+  --wall: #ffe4b5;
   --danger: #ff7b6b;
   --bg-glow: #3a2416;
   --chrome-bg: rgba(31, 21, 14, 0.78);
@@ -132,21 +132,21 @@
   --board-texture:
     repeating-linear-gradient(90deg, rgba(70, 38, 15, 0.16) 0 2px, transparent 2px 11px),
     repeating-linear-gradient(0deg, rgba(255, 225, 180, 0.05) 0 1px, transparent 1px 9px);
-  --cell-a: #9a6b40;
-  --cell-b: #a47447;
+  --cell-a: #7a5230;
+  --cell-b: #855a36;
   --cell-border: rgba(255, 236, 200, 0.07);
   --cell-texture: repeating-linear-gradient(90deg, rgba(65, 35, 14, 0.10) 0 2px, transparent 2px 9px);
   --wall-preview: #fff4df;
   --p0-hi: #fff6df;
-  --p1-hi: #a97748;
+  --p1-hi: #ffd27a;
   --p0-ink: #2a190d;
   --p1-ink: #f8ead8;
   --piece0-bg: radial-gradient(circle at 35% 30%, #fff6df, #b98d58);
-  --piece1-bg: radial-gradient(circle at 35% 30%, #a97748, #4a2d1b);
-  --piece-ring: rgba(255, 246, 226, 0.78);
+  --piece1-bg: radial-gradient(circle at 35% 30%, #5a341c, #231209);
+  --piece-ring: rgba(255, 210, 122, 0.95);
   --piece-shadow: 0 6px 14px rgba(40, 20, 8, 0.55);
   --ghost0: rgba(240, 217, 171, 0.48);
-  --ghost1: rgba(139, 90, 54, 0.55);
+  --ghost1: rgba(255, 210, 122, 0.55);
   --ghost-ring: rgba(255, 247, 232, 0.92);
   --highlight-line: rgba(255, 244, 223, 0.72);
   --bank-tag-bg: #fff4df;
@@ -162,10 +162,10 @@
   --panel: #fbf5e9;
   --line: #d8c6a8;
   --text: #2a2118;
-  --muted: #7a674f;
+  --muted: #5e4e3a;
   --p0: #2b4c6f;
   --p0-dark: #1b344d;
-  --p1: #b4432f;
+  --p1: #9e2f1e;
   --p1-dark: #7e2b1d;
   --wall: #4a3a2a;
   --danger: #b33a3a;
@@ -182,12 +182,12 @@
   --panel-shadow: 0 30px 80px rgba(70, 48, 22, 0.22);
   --btn-bg: #f2e6d2;
   --btn-bg-hover: #e9dbc3;
-  --btn-primary-1: #5a7fa3;
-  --btn-primary-2: #2b4c6f;
+  --btn-primary-1: #2b4c6f;
+  --btn-primary-2: #1b344d;
   --btn-primary-border: #2b4c6f;
   --btn-primary-ink: #ffffff;
-  --btn-primary-hover-1: #6b92b5;
-  --btn-primary-hover-2: #34597a;
+  --btn-primary-hover-1: #365f86;
+  --btn-primary-hover-2: #27486a;
   --input-focus: rgba(43, 76, 111, 0.55);
   --menu-hover-bg: #f1e4cd;
   --mode-hover-border: #b9a786;
@@ -1581,7 +1581,7 @@ html[data-play="async"] .slot.reject .bar {
   --p0-dark: #2ea043;
   --p1: #ffa657;
   --p1-dark: #bb6a1a;
-  --wall: #3d4a57;
+  --wall: #8b949e;
   --danger: #ff7b72;
   --radius: 2px;
 
@@ -1598,12 +1598,12 @@ html[data-play="async"] .slot.reject .bar {
   --panel-shadow: none;
   --btn-bg: #0d131a;
   --btn-bg-hover: #151d26;
-  --btn-primary-1: #238636;
-  --btn-primary-2: #1a6b2b;
+  --btn-primary-1: #1b6e2d;
+  --btn-primary-2: #145622;
   --btn-primary-border: #2ea043;
   --btn-primary-ink: #e6edf3;
-  --btn-primary-hover-1: #2ea043;
-  --btn-primary-hover-2: #238636;
+  --btn-primary-hover-1: #238636;
+  --btn-primary-hover-2: #1b6e2d;
   --input-focus: rgba(46, 160, 67, 0.65);
   --menu-hover-bg: #111820;
   --mode-hover-border: #2f3b49;
@@ -1816,7 +1816,7 @@ html[data-play="async"] .slot.reject .bar {
 [data-theme="terminal"] .slot .bar {
   border-radius: 0;
   box-shadow: none;
-  background: #3d4a57;
+  background: #8b949e;
 }
 
 [data-theme="terminal"] .slot:hover .bar { opacity: 0.35; }
@@ -2120,3 +2120,56 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
 .sizePicker { display:flex; align-items:center; gap:8px; justify-content:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--panel-2); color:var(--muted); font-size:12px; }
 .sizePicker select { background:var(--input-bg); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:5px 8px; font:inherit; }
 .sizePicker #bsWarn { color:var(--danger); font-size:11px; }
+
+
+/* ===== 2026-12-18 UI/UX P0 修正 ===== */
+/* 棋盘严格按剩余视口与可用宽度计算，避免手机/平板横向溢出 */
+html[data-theme] .boardWrap {
+  --h: clamp(220px, min(calc(100dvh - 230px), calc((100vw - 72px) * var(--rows) / var(--cols))), 720px);
+}
+.panel { max-height: 92dvh; overflow-y: auto; }
+.toast { z-index: 200; }
+.toast.error { z-index: 201; }
+.thinking { z-index: 25; }
+
+@media (max-width: 960px) {
+  .topbar { gap: 8px; padding: 10px 12px; flex-wrap: nowrap; }
+  .brand .ver { display: none; }
+  .topbar .meta { display: none; }
+  .topbar .btn, #glBar button { padding: 6px 9px; font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .topbar { gap: 5px; padding: 7px 8px; }
+  .brand { font-size: 14px; letter-spacing: 0.02em; }
+  .brand .ver, .topbar .meta, #rulesBtn, #restart, #glBar { display: none; }
+  .clocks { gap: 3px; }
+  .clock { padding: 3px 5px; column-gap: 4px; }
+  .clockBank { display: none; }
+  .clockMain { font-size: 12px; }
+  .dot { width: 8px; height: 8px; }
+  #homeBtn { margin-left: auto; padding: 7px 10px; }
+  .stage { padding: 6px 8px; }
+  .boardWrap { gap: 3px; }
+  .actionbar { padding: 7px 8px; gap: 5px; flex-wrap: wrap; }
+  .status { flex: 1 1 100%; min-height: 16px; font-size: 11px; }
+  .actionButtons { margin-left: 0; width: 100%; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .actionButtons .btn { min-height: 40px; padding: 7px 11px; }
+  .panel.home { width: min(430px, 94vw); padding: 14px; }
+  .sizePicker { padding: 6px 8px; flex-wrap: wrap; }
+  .replayBar { max-width: 96vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+:focus-visible { outline: 2px solid var(--p0); outline-offset: 2px; }
+
+.touchModes { display:none; gap:4px; }
+@media (pointer: coarse) {
+  .touchModes { display:flex; flex:1 1 100%; justify-content:center; gap:6px; }
+  .touchModes .btn { min-height:44px; flex:1; }
+  .boardWrap[data-touch-mode=move] .walls { pointer-events:none; }
+  .boardWrap[data-touch-mode=wall] .cells { pointer-events:none; }
+  .boardWrap { --wall-w: calc(100% / var(--cols) * 0.55); --wall-h: calc(100% / var(--rows) * 0.55); }
+  .board { touch-action: manipulation; }
+}
