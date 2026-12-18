@@ -185,7 +185,7 @@ export function evaluate(state, p) {
 /** 从 p 的当前位置出发、上端仍开放的列数（越多越安全）。 */
 function openExits(state, p) {
   let n = 0;
-  for (let c = 0; c < 10; c++) if (state.topWall[c] === 0) n++;
+  for (let c = 0; c < state.cols; c++) if (state.topWall[c] === 0) n++;
   return n;
 }
 
@@ -215,7 +215,7 @@ function searchCandidates(state, rng, wallLimit = 20) {
   if (op.r <= 3) {
     for (let d = -2; d <= 2; d++) {
       const c = op.c + d;
-      if (c >= 0 && c < 10 && state.topWall[c] === 0) push({ kind: "top", c, r: 0 });
+      if (c >= 0 && c < state.cols && state.topWall[c] === 0) push({ kind: "top", c, r: 0 });
     }
   }
 
@@ -231,7 +231,7 @@ function searchCandidates(state, rng, wallLimit = 20) {
 function nearExits(state, p) {
   const pc = state.players[p].c;
   let n = 0;
-  for (let c = 0; c < 10; c++) {
+  for (let c = 0; c < state.cols; c++) {
     if (state.topWall[c] === 0 && Math.abs(c - pc) <= 3) n++;
   }
   return n;

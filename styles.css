@@ -2116,3 +2116,7 @@ body.replaying .actionbar .btn { pointer-events: none; opacity: 0.45; }
   .rfActions { flex-wrap: wrap; padding: 8px 12px 20px; }
   .rfActions .btn, #glResultBar .glBtn { flex: 1 1 40%; }
 }
+
+.sizePicker { display:flex; align-items:center; gap:8px; justify-content:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--panel-2); color:var(--muted); font-size:12px; }
+.sizePicker select { background:var(--input-bg); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:5px 8px; font:inherit; }
+.sizePicker #bsWarn { color:var(--danger); font-size:11px; }

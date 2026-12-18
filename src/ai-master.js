@@ -4,7 +4,7 @@
  */
 
 import { allWallSlots, hIndex, vIndex } from "./board.js";
-import { distanceOf, legalDirs, applyAction, validateAction, cloneState, wallPlaced, stepTarget, autoMove, setWall } from "./rules.js";
+import { distanceOf, legalDirs, legalActions, applyAction, validateAction, cloneState, wallPlaced, stepTarget, autoMove, setWall } from "./rules.js";
 import { shortestPathWalls, distanceToGoal, hasPath, distanceToExitColumns } from "./path.js";
 import { randomAI } from "./ai-random.js";
 import { M, resetMetrics, snapshot } from "./metrics.js";
@@ -272,7 +272,7 @@ export function evalAI(state, opts = {}) {
   const ways = pathCount(state, me, 20) - pathCount(state, opp, 20);
   const near = nearExits(state, me) - nearExits(state, opp);
   const doorstep = (dm === 1 ? 120 : 0) - (dop === 1 ? 120 : 0);
-  const openPenalty = 10 - exits;
+  const openPenalty = state.cols - exits;
   const winOpenWeight = Number(opts.winOpenWeight ?? evalWinOpenWeight);
   const exitWeight = Number(opts.exitWeight ?? evalExitWeight);
   let exitEdge = 0;
@@ -326,7 +326,7 @@ export function debugEvalBreakdown(state) {
   const ways = pathCount(state, me, 20) - pathCount(state, opp, 20);
   const near = nearExits(state, me) - nearExits(state, opp);
   const doorstep = (dm === 1 ? 120 : 0) - (dop === 1 ? 120 : 0);
-  const openPenalty = 10 - exits;
+  const openPenalty = state.cols - exits;
   const winning = m >= 2 || (firstOnly && !meIsFirst && m === 1);
   const drawish = m === 1 && !winning;
   return {
@@ -522,7 +522,7 @@ function searchAI(state, depth, alpha, beta, ctx) {
     let flag = 0;
     if (out <= alpha0) flag = 2;
     else if (out >= beta0) flag = 1;
-    if (!ctx.tt.has(ttKey) || ctx.tt.size < 300000) ctx.tt.set(ttKey, { score: out, flag, action: bestAction });
+    if (ctx.tt.has(ttKey) || ctx.tt.size < 300000) ctx.tt.set(ttKey, { score: out, flag, action: bestAction });
   }
   return out;
 }
@@ -743,7 +743,7 @@ function bestOpponentAction(state, opp) {
     else if (r.state.winner !== null) s = -1e9;
     else {
       s = marginFor(r.state, opp);
-      if (s <= 0) s += 30 * (10 - countOpenExits(r.state));
+      if (s <= 0) s += 30 * (r.state.cols - countOpenExits(r.state));
     }
     if (s > bestScore) {
       bestScore = s;

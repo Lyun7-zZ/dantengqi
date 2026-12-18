@@ -149,8 +149,12 @@ try {
   check("主菜单可打开规则", (await evaluate("!document.getElementById('rulesOverlay').hidden")) === true);
   await click("#rulesClose", "知道了");
 
-  check("默认棋盘为 12×12", (await evaluate("window.__danteng.boardCols===12 && window.__danteng.boardRows===12")) === true);
-  await evaluate("const p=document.getElementById('bsPreset'); p.value='custom'; p.dispatchEvent(new Event('change')); const c=document.getElementById('bsCols'); c.value=10; c.dispatchEvent(new Event('input')); const r=document.getElementById('bsRows'); r.value=12; r.dispatchEvent(new Event('input')); true");
+  check("默认棋盘为 18×18", (await evaluate("window.__danteng.boardCols===18 && window.__danteng.boardRows===18")) === true);
+  check("棋盘仅有三档且无自定义", (await evaluate("(()=>{const s=document.getElementById('bsPreset'); return s && s.options.length===3 && !document.getElementById('bsCols') && !document.getElementById('bsRows') && [...s.options].every(o=>o.value!=='custom');})()")) === true);
+  check("三档命名正确", (await evaluate("[...document.getElementById('bsPreset').options].map(o=>o.textContent).join('|')")) === "快速 · 8×8|休闲 · 12×12|标准 · 18×18");
+  check("18×18 隐藏不适用的神经档", (await evaluate("document.querySelector('[data-level=\"neural\"]').hidden && document.querySelector('[data-level=\"experiment\"]').hidden")) === true);
+  await evaluate("const p=document.getElementById('bsPreset'); p.value='12x12'; p.dispatchEvent(new Event('change')); true");
+  check("三档均隐藏不适用的神经档", (await evaluate("document.querySelector('[data-level=\"neural\"]').hidden && document.querySelector('[data-level=\"experiment\"]').hidden")) === true);
   const menuHit = await evaluate("(()=>{const b=document.getElementById('menuLocal'); const r=b.getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); const gm=document.getElementById('gameMenuOverlay'); return e ? `${e.tagName}#${e.id}|${e.closest('.overlay')?.id}|gmHidden=${gm?.hidden}|disp=${gm?getComputedStyle(gm).display:'?'}` : 'none';})()");
   check("玩家对战按钮未被遮挡", menuHit.startsWith("BUTTON#menuLocal"), menuHit);
   await click("#menuLocal", "玩家对战");
@@ -182,7 +186,7 @@ try {
   check("行动后切换回合", (await state("s.turn === 1")) === true);
 
   // 橙方预选应使用橙色样式
-  await click('.cell[data-c="9"][data-r="10"]', "J-11");
+  await click('.cell[data-c="11"][data-r="10"]', "L-11");
   check("橙方预选格带 p1 样式",
     (await evaluate("!!document.querySelector('.cell.preview.p1')")) === true);
   await click("#cancel", "取消");
@@ -241,7 +245,7 @@ try {
   // 8b. 双方各走一步后，撤销最近一手
   await click('.cell[data-c="0"][data-r="10"]', "A-11");
   await click("#confirm", "确认");
-  await click('.cell[data-c="9"][data-r="10"]', "J-11");
+  await click('.cell[data-c="11"][data-r="10"]', "L-11");
   await click("#confirm", "确认");
   check("双方各走一步后共 2 手", (await state("s.plies === 2")) === true);
 
@@ -249,7 +253,7 @@ try {
   await click("#undoYes", "同意");
   await sleep(150);
   check("撤销最近一手后剩 1 手", (await state("s.plies === 1 && s.turn === 1")) === true);
-  check("被撤销的棋子回到原位", (await state("s.players[1].c === 9 && s.players[1].r === 11")) === true);
+  check("被撤销的棋子回到原位", (await state("s.players[1].c === 11 && s.players[1].r === 11")) === true);
 
   // 9. 计时器在倒数（读取当前行棋方的计时块）
   const cur = await state("s.turn");
@@ -505,6 +509,10 @@ try {
 
   check("认输后自动保存棋谱",
     (await evaluate("JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]').length > 0")) === true);
+  await evaluate("document.querySelector('#glResultBar button').click(); true");
+  await sleep(120);
+  const savedReason = await evaluate("(()=>{const a=JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]'); return a.slice(-5).map(g=>`${g.endReason}|${g.result?.endReason}`).join(',');})()");
+  check("手动保存不覆盖认输终局原因", savedReason.includes("resign"), savedReason);
   await evaluate("[...document.querySelectorAll('#glBar button')].find(b=>b.textContent.includes('棋谱库')).click(); true");
   await sleep(200);
   check("棋谱库弹窗可打开", (await evaluate("!!document.querySelector('.glModal:not([hidden])')")) === true);

@@ -132,8 +132,8 @@ const S = {
   aiThinking: false,
   preview: null,   // { action, valid, label }
   gameOver: false,
-  boardCols: 12,
-  boardRows: 12,
+  boardCols: 18,
+  boardRows: 18,
   recorder: null,  // GL 当前对局记录
   replaying: null, // 复盘状态（不参与对局）
   paused: false,
@@ -164,8 +164,8 @@ const cellKey = (c, r) => `${c},${r}`;
 /* ---------------------------------------------------------------- 构建 */
 
 function buildBoard() {
-  const boardCols = S.state?.cols ?? S.boardCols ?? 12;
-  const boardRows = S.state?.rows ?? S.boardRows ?? 12;
+  const boardCols = S.state?.cols ?? S.boardCols ?? 18;
+  const boardRows = S.state?.rows ?? S.boardRows ?? 18;
   boardWrap.style.setProperty("--cols", boardCols);
   boardWrap.style.setProperty("--rows", boardRows);
   cellsEl.innerHTML = "";
@@ -176,12 +176,12 @@ function buildBoard() {
   slotEls.clear();
   colLabelEls.clear();
 
-  for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 12); r++) {
-    for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 12); c++) {
+  for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 18); r++) {
+    for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 18); c++) {
       const d = document.createElement("div");
       d.className = "cell" + ((c + r) % 2 ? " odd" : "");
-      d.style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
-      d.style.top = `${r * (100 / (S.state?.rows ?? S.boardRows ?? 12))}%`;
+      d.style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
+      d.style.top = `${r * (100 / (S.state?.rows ?? S.boardRows ?? 18))}%`;
       d.dataset.c = c;
       d.dataset.r = r;
       d.addEventListener("click", () => onCellClick(c, r));
@@ -191,7 +191,7 @@ function buildBoard() {
   }
 
   // 列标签：只显示坐标，站在第 1 行时可点击越线
-  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 12); c++) {
+  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 18); c++) {
     const d = document.createElement("div");
     d.className = "colSlot";
     d.dataset.c = c;
@@ -201,22 +201,22 @@ function buildBoard() {
     colLabelEls.set(c, d);
   }
 
-  for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 12); r++) {
+  for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 18); r++) {
     const d = document.createElement("div");
     d.className = "rowSlot";
     d.textContent = String(r + 1);
     rowLabelsEl.appendChild(d);
   }
 
-  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 12) - 1; c++) {
-    for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 12); r++) {
+  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 18) - 1; c++) {
+    for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 18); r++) {
       const d = document.createElement("div");
       d.className = "slot slot-v";
       d.dataset.kind = "v";
       d.dataset.c = c;
       d.dataset.r = r;
-      d.style.left = `${(c + 1) * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
-      d.style.top = `${r * (100 / (S.state?.rows ?? S.boardRows ?? 12))}%`;
+      d.style.left = `${(c + 1) * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
+      d.style.top = `${r * (100 / (S.state?.rows ?? S.boardRows ?? 18))}%`;
       d.innerHTML = `<i class="bar"></i>`;
       d.addEventListener("click", () => onWallClick("v", c, r));
       wallsEl.appendChild(d);
@@ -224,15 +224,15 @@ function buildBoard() {
     }
   }
 
-  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 12); c++) {
-    for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 12) - 1; r++) {
+  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 18); c++) {
+    for (let r = 0; r < (S.state?.rows ?? S.boardRows ?? 18) - 1; r++) {
       const d = document.createElement("div");
       d.className = "slot slot-h";
       d.dataset.kind = "h";
       d.dataset.c = c;
       d.dataset.r = r;
-      d.style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
-      d.style.top = `${(r + 1) * (100 / (S.state?.rows ?? S.boardRows ?? 12))}%`;
+      d.style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
+      d.style.top = `${(r + 1) * (100 / (S.state?.rows ?? S.boardRows ?? 18))}%`;
       d.innerHTML = `<i class="bar"></i>`;
       d.addEventListener("click", () => onWallClick("h", c, r));
       wallsEl.appendChild(d);
@@ -241,13 +241,13 @@ function buildBoard() {
   }
 
   // 上端格线：与其他墙位一样压在格线上
-  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 12); c++) {
+  for (let c = 0; c < (S.state?.cols ?? S.boardCols ?? 18); c++) {
     const d = document.createElement("div");
     d.className = "slot slot-top";
     d.dataset.kind = "top";
     d.dataset.c = c;
     d.dataset.r = 0;
-    d.style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
+    d.style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
     d.style.top = "0";
     d.innerHTML = `<i class="bar"></i>`;
     d.addEventListener("click", () => onTopSlotClick(c));
@@ -309,16 +309,16 @@ function paint() {
   for (const [key, d] of slotEls) {
     const parts = key.split(":");
     let placed = false;
-    if (parts[0] === "v") placed = st.vWall[+parts[1] * (S.state?.rows ?? S.boardRows ?? 12) + +parts[2]] === 1;
-    else if (parts[0] === "h") placed = st.hWall[+parts[1] * ((S.state?.rows ?? S.boardRows ?? 12) - 1) + +parts[2]] === 1;
+    if (parts[0] === "v") placed = st.vWall[+parts[1] * (S.state?.rows ?? S.boardRows ?? 18) + +parts[2]] === 1;
+    else if (parts[0] === "h") placed = st.hWall[+parts[1] * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + +parts[2]] === 1;
     else placed = st.topWall[+parts[1]] === 1;
     d.classList.toggle("placed", placed);
   }
 
   for (let p = 0; p < 2; p++) {
     const { c, r } = st.players[p];
-    pieceEls[p].style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
-    pieceEls[p].style.top = `${r * (100 / (S.state?.rows ?? S.boardRows ?? 12))}%`;
+    pieceEls[p].style.left = `${c * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
+    pieceEls[p].style.top = `${r * (100 / (S.state?.rows ?? S.boardRows ?? 18))}%`;
   }
   const [a, b] = st.players;
   const same = a.c === b.c && a.r === b.r;
@@ -358,7 +358,7 @@ function paint() {
     const me = st.players[st.turn];
     if (me.r === 0 && st.topWall[me.c] === 0) {
       exitBadge.style.display = "flex";
-      exitBadge.style.left = `${me.c * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
+      exitBadge.style.left = `${me.c * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
       exitBadge.classList.toggle("p1", st.turn === 1);
     }
   }
@@ -386,8 +386,8 @@ function paint() {
         }
         ghostEl.style.display = "block";
         ghostEl.className = `piece ghost p${st.turn}`;
-        ghostEl.style.left = `${t.c * (100 / (S.state?.cols ?? S.boardCols ?? 12))}%`;
-        ghostEl.style.top = `${t.r * (100 / (S.state?.rows ?? S.boardRows ?? 12))}%`;
+        ghostEl.style.left = `${t.c * (100 / (S.state?.cols ?? S.boardCols ?? 18))}%`;
+        ghostEl.style.top = `${t.r * (100 / (S.state?.rows ?? S.boardRows ?? 18))}%`;
       }
     }
   }
@@ -497,7 +497,12 @@ function ensureAIWorker() {
       aiPending.delete(d.id);
       resolve(d.ok ? d.action : null);
     };
-    aiWorker.onerror = () => { aiWorker = false; };
+    aiWorker.onerror = () => {
+      aiWorker = false;
+      for (const [, resolve] of aiPending) resolve(null);
+      aiPending.clear();
+      toast("AI 后台异常，已切回本地计算", true);
+    };
   } catch {
     aiWorker = false;
   }
@@ -550,6 +555,7 @@ function endPause() {
   pauseMainActions.hidden = false;
   S.lastTs = performance.now();
   paint();
+  if (!S.paused && !S.gameOver) maybeAI();
 }
 
 /** 暂停页「暂存对局」：写入本地存档。 */
@@ -640,8 +646,8 @@ function onWallClick(kind, c, r) {
   }
 
   const placed = kind === "v"
-    ? st.vWall[c * (S.state?.rows ?? S.boardRows ?? 12) + r] === 1
-    : st.hWall[c * ((S.state?.rows ?? S.boardRows ?? 12) - 1) + r] === 1;
+    ? st.vWall[c * (S.state?.rows ?? S.boardRows ?? 18) + r] === 1
+    : st.hWall[c * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + r] === 1;
   if (placed) return;
 
   setPreview({ type: "wall", kind, c, r }, `封墙 ${wallName(kind, c, r)}`);
@@ -1041,6 +1047,10 @@ function syncStartOptionUI() {
 /** 从主菜单开局。 */
 function startGame(mode) {
   if (window.__dantengHandoff?.("turn", mode)) return;
+  if ((mode === "neural" || mode === "experiment") && (S.boardCols !== 10 || S.boardRows !== 12)) {
+    toast("该 AI 档位仅支持休闲 12×12 棋盘，请先切换棋盘尺寸", true);
+    return;
+  }
   resultFull.hidden = true;
   overlay.hidden = true;
   overlay.classList.remove("resultScreen");
@@ -1254,7 +1264,7 @@ function ensureGameMenu() {
     else if (action === "rules") { hideGameMenu(); openRules(true); }
     else if (action === "save") {
       if (S.recorder) {
-        if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
+        if (S.state?.winner !== null) finalizeRecorderForSave("normal_terminal");
         saveGame(S.recorder);
         toast("棋谱已保存到本地棋谱库");
       }
@@ -1306,6 +1316,12 @@ function closeGameMenu() {
   }
   S.menuPaused = false;
   paint();
+  if (!S.paused && !S.gameOver) maybeAI();
+}
+
+function finalizeRecorderForSave(fallbackReason = "normal_terminal") {
+  if (!S.recorder || !S.state || S.state.winner === null || S.recorder.result) return;
+  finalizeGame(S.recorder, S.state, S.endReason || fallbackReason);
 }
 
 function ensureResultActions() {
@@ -1983,7 +1999,7 @@ function endOnlineGame(msg) {
   S.state = { ...S.state, winner: msg.winner };
   S.gameOver = true;
   if (S.recorder && !S.recorder.result) {
-    finalizeGame(S.recorder, S.state, S.endReason || "normal_terminal");
+    finalizeRecorderForSave(S.endReason || "normal_terminal");
     saveGame(S.recorder);
   }
   paint();
@@ -2171,10 +2187,10 @@ if (demo) {
   S.started = true;
   homeOverlay.hidden = true;
   const st = createState(0);
-  st.hWall[0 * ((S.state?.rows ?? S.boardRows ?? 12) - 1) + 9] = 1;
-  st.hWall[3 * ((S.state?.rows ?? S.boardRows ?? 12) - 1) + 6] = 1;
-  st.vWall[4 * (S.state?.rows ?? S.boardRows ?? 12) + 4] = 1;
-  st.vWall[7 * (S.state?.rows ?? S.boardRows ?? 12) + 8] = 1;
+  st.hWall[0 * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + 9] = 1;
+  st.hWall[3 * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + 6] = 1;
+  st.vWall[4 * (S.state?.rows ?? S.boardRows ?? 18) + 4] = 1;
+  st.vWall[7 * (S.state?.rows ?? S.boardRows ?? 18) + 8] = 1;
   st.topWall[9] = 1;
   st.players[0] = { c: 3, r: 5 };
   st.players[1] = { c: 6, r: 4 };
@@ -2327,7 +2343,7 @@ function glEnsureUI() {
   resultFull.appendChild(rbar);
   rbSave.onclick = () => {
     if (!S.recorder) return;
-    if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
+    if (S.state?.winner !== null) finalizeRecorderForSave("normal_terminal");
     saveGame(S.recorder);
     toast("棋谱已保存");
   };
@@ -2336,7 +2352,7 @@ function glEnsureUI() {
     if (!S.recorder) return;
     if (S.state?.winner === null) { toast("请先结束本局，再贡献棋谱", true); return; }
     if (!confirm("自愿贡献本局棋谱到研究库？将上传棋谱与结果，不含姓名/邮箱；可随时停止。")) return;
-    if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
+    if (S.state?.winner !== null) finalizeRecorderForSave("normal_terminal");
     glUpload(S.recorder);
   };
   rbReplay.onclick = () => { if (S.recorder) enterReplay(S.recorder, "result"); };
@@ -2434,7 +2450,7 @@ function glEnsureUI() {
         const row = glEl("div", "", "glRow");
         const b = glEl("button", "保存当前对局", "glBtn");
         b.onclick = () => {
-          if (S.state?.winner !== null) finalizeGame(S.recorder, S.state, "normal_terminal");
+          if (S.state?.winner !== null) finalizeRecorderForSave("normal_terminal");
           saveGame(S.recorder);
           toast("当前对局已保存");
         };
@@ -2646,6 +2662,14 @@ function renderReplay() {
 
 function enterReplay(rec, source = "result") {
   if (S.replay) return;
+  if (S.mode === "online" && S.started && !S.gameOver) {
+    toast("联机对局进行中暂不支持切换复盘", true);
+    return;
+  }
+  if (S.aiThinking) {
+    toast("电脑正在思考，请稍候再进入复盘", true);
+    return;
+  }
   if (!rec) { toast("没有可复盘的棋谱", true); return; }
   const rp = replayGame(rec);
   if (!rp.ok) { toast("复盘失败：" + rp.error, true); return; }
@@ -2694,6 +2718,7 @@ function exitReplay() {
   }
   if (rp.source === "result") showResult();
   else if (rp.source === "gameMenu") openGameMenu();
+  else if (!S.paused && !S.gameOver) maybeAI();
 }
 
 function openReplay(rec, source) {
@@ -2729,41 +2754,47 @@ if (demo === "dice") {
 
 
 /* ---------------------------------------------------------------- 棋盘尺寸 */
+const BOARD_PRESETS = Object.freeze({
+  "8x8": Object.freeze({ cols: 8, rows: 8, label: "快速 · 8×8" }),
+  "12x12": Object.freeze({ cols: 12, rows: 12, label: "休闲 · 12×12" }),
+  "18x18": Object.freeze({ cols: 18, rows: 18, label: "标准 · 18×18" }),
+});
+const DEFAULT_BOARD_PRESET = "18x18";
+
 function initSizePicker() {
   const host = document.getElementById("homeMain");
   if (!host || document.getElementById("bsSize")) return;
   const box = document.createElement("div");
   box.id = "bsSize";
-  box.style.cssText = "margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:12px/1.6 'Microsoft YaHei',sans-serif;color:var(--text);background:var(--panel-2)";
-  box.innerHTML = `<b>棋盘尺寸</b>
-    <select id="bsPreset" style="margin-left:8px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 5px">
-      <option value="8x8">8×8</option>
-      <option value="12x12" selected>12×12 标准</option>
-      <option value="18x18">18×18</option>
-      <option value="custom">自定义</option>
+  box.className = "sizePicker";
+  box.innerHTML = `
+    <label for="bsPreset">棋盘尺寸</label>
+    <select id="bsPreset" aria-label="棋盘尺寸">
+      <option value="8x8">快速 · 8×8</option>
+      <option value="12x12">休闲 · 12×12</option>
+      <option value="18x18" selected>标准 · 18×18</option>
     </select>
-    <span id="bsCustom" hidden>列 <input id="bsCols" type="number" min="8" max="18" value="12" style="width:48px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:5px"> 行
-    <input id="bsRows" type="number" min="8" max="18" value="12" style="width:48px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:5px"></span>
-    <span id="bsWarn" style="color:var(--danger)"></span>`;
+    <span id="bsWarn" role="status"></span>`;
   host.insertBefore(box, host.firstChild);
   const preset = document.getElementById("bsPreset");
-  const custom = document.getElementById("bsCustom");
-  const cols = document.getElementById("bsCols");
-  const rows = document.getElementById("bsRows");
   const warn = document.getElementById("bsWarn");
   const apply = () => {
-    let c = S.boardCols, r = S.boardRows;
-    if (preset.value === "custom") { c = Number(cols.value); r = Number(rows.value); }
-    else { const [a, b] = preset.value.split("x").map(Number); c = a; r = b; }
-    if (!(c >= 8 && c <= 18 && r >= 8 && r <= 18 && Number.isInteger(c) && Number.isInteger(r))) {
-      warn.textContent = "行列须为 8–18 整数"; return;
+    const option = BOARD_PRESETS[preset.value];
+    if (!option) {
+      warn.textContent = "仅支持快速 8×8、休闲 12×12、标准 18×18";
+      return;
     }
     warn.textContent = "";
-    S.boardCols = c; S.boardRows = r;
-    try { localStorage.setItem("danteng.boardSize", `${c}x${r}`); } catch {}
+    S.boardCols = option.cols;
+    S.boardRows = option.rows;
+    // 神经/强化学习模型只为旧的 10×12 训练；当前三档预设不含 10×12，统一隐藏避免静默失效。
+    document.querySelectorAll('[data-level="neural"], [data-level="experiment"]').forEach((btn) => {
+      btn.hidden = true;
+      btn.setAttribute("aria-hidden", "true");
+    });
   };
-  preset.onchange = () => { custom.hidden = preset.value !== "custom"; apply(); };
-  cols.oninput = apply; rows.oninput = apply;
+  preset.onchange = apply;
+  preset.value = DEFAULT_BOARD_PRESET;
   apply();
 }
 initSizePicker();

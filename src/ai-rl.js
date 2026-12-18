@@ -115,6 +115,9 @@ function conv3x3(input, C, H, W, weight, bias, OC) {
 /** 返回动作索引；mask 外不会被选中。 */
 export function rlActionIndex(state, rng = Math.random) {
   if (!state || state.winner !== null) return null;
+  if (state.cols !== COLS || state.rows !== ROWS) {
+    throw new Error(`强化学习模型仅支持 ${COLS}×${ROWS} 棋盘，当前为 ${state.cols}×${state.rows}`);
+  }
   const side = state.turn;
   const t = tensors();
   const H = ROWS, W = COLS;

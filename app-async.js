@@ -836,9 +836,9 @@ function undo() {
   if (S.undoOverlayOpen) return;
 
   if (S.mode === "online") {
-    if (!S.net || S.locked[S.mySeat]) { toast("本步已选定，不能悔棋", true); return; }
+    if (!NET.client || S.locked[S.mySeat]) { toast("本步已选定，不能悔棋", true); return; }
     if (S.history.length < 2) { toast("还没有可以悔的棋"); return; }
-    S.net.session.requestUndo();
+    NET.client.send({ t: "undo", op: "request" });
     toast("已发送悔棋请求，等待对方回应（30 秒）");
     clearTimeout(S.undoTimer);
     S.undoTimer = setTimeout(() => toast("对方未回应，悔棋请求已过期", true), 30000);
@@ -1300,7 +1300,7 @@ el("slotsClose").addEventListener("click", () => { slotsOverlay.hidden = true; }
 el("saveCancel").addEventListener("click", () => { saveOverlay.hidden = true; });
 el("saveConfirm").addEventListener("click", confirmSave);
 el("dropSave").addEventListener("click", openSaveDialog);
-el("dropEnd").addEventListener("click", () => { closeDrop(); endOnlineGame(S.mySeat); });
+el("dropEnd").addEventListener("click", () => { closeDrop(); endOnlineGame({ winner: 1 - S.mySeat }); });
 el("menuSettings").addEventListener("click", openSettings);
 rulesBtn.addEventListener("click", openRules);
 el("homeBtn").addEventListener("click", () => {
@@ -1373,9 +1373,9 @@ resignBtn.addEventListener("click", () => {
 
   S.endReason = "resign";
 
-  if (S.mode === "online" && S.net) {
-    S.net.session.resign();
-    endOnlineGame(1 - S.mySeat);
+  if (S.mode === "online") {
+    if (!NET.client) return;
+    NET.client.send({ t: "resign" });
     return;
   }
 
@@ -1385,8 +1385,9 @@ resignBtn.addEventListener("click", () => {
 });
 
 againBtn.addEventListener("click", () => {
-  if (S.mode === "online" && S.net) {
-    S.net.session.requestRematch();
+  if (S.mode === "online") {
+    if (!NET.client) return;
+    NET.client.send({ t: "rematch", op: "request" });
     toast("已请求再来一局，等待对方同意");
     return;
   }
@@ -1511,7 +1512,7 @@ async function createRoom() {
   setNetStatus("正在连接服务器…");
   try {
     const c = await ensureSocket();
-    c.send({ t: "create", mode: "async", cols: S.boardCols, rows: S.boardRows });
+    c.send({ t: "create", mode: "async", cols: 10, rows: 12 });
   } catch (e) {
     setNetStatus("连不上服务器：" + e.message);
     toast("连不上服务器", true);

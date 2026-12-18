@@ -499,8 +499,13 @@ export function startServer({
 
   function handleResign(conn) {
     const room = conn.room;
-    if (!room || room.phase !== "playing") return;
+    if (!room || (room.phase !== "playing" && room.phase !== "paused")) return;
     const seat = conn.seat;
+    if (seat !== 0 && seat !== 1) return;
+    room.pendingPause = null;
+    room.pendingResume = null;
+    clearTimeout(room.undoTimer);
+    room.undoTimer = null;
     const winner = 1 - room.sides[seat];
     finishRoom(room, {
       t: "result", winner, reason: "resign", plies: room.game?.state.plies ?? 0,
@@ -620,6 +625,7 @@ export function startServer({
         if (!r.ok) { ws.send(errorMessage(r.error)); return; }
         sendJson(ws, {
           t: "welcome", room: code, seat: r.seat, token: msg.token,
+          mode: r.room.mode,
           protocol: PROTOCOL_VERSION, rules: RULES_VERSION, resumed: true,
         });
         broadcastRoom(r.room, { t: "room", phase: r.room.phase, room: code });
@@ -653,8 +659,8 @@ export function startServer({
 
     if (msg.t === "create") {
       if (conn.room) { ws.send(errorMessage(ERR.BAD_MESSAGE, "already in room")); return; }
-      const cols = msg.cols === undefined ? 10 : Number(msg.cols);
-      const rows = msg.rows === undefined ? 12 : Number(msg.rows);
+      const cols = msg.cols === undefined ? 18 : Number(msg.cols);
+      const rows = msg.rows === undefined ? 18 : Number(msg.rows);
       if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 8 || cols > 18 || rows < 8 || rows > 18) {
         ws.send(errorMessage(ERR.BAD_MESSAGE, "bad board size"));
         return;
@@ -663,6 +669,7 @@ export function startServer({
       room.mode = msg.mode === "async" ? "async" : "turn";
       sendJson(ws, {
         t: "welcome", room: room.code, seat: conn.seat, token: conn.token,
+        mode: room.mode,
         protocol: PROTOCOL_VERSION, rules: RULES_VERSION, host: true,
       });
       broadcastRoom(room, { t: "room", phase: room.phase, room: room.code });
@@ -676,6 +683,7 @@ export function startServer({
       if (!r.ok) { ws.send(errorMessage(r.error)); return; }
       sendJson(ws, {
         t: "welcome", room: r.room.code, seat: r.seat, token: conn.token,
+        mode: r.room.mode,
         protocol: PROTOCOL_VERSION, rules: RULES_VERSION,
       });
       broadcastRoom(r.room, { t: "room", phase: r.room.phase, room: r.room.code });
