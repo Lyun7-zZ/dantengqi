@@ -94,21 +94,7 @@ try {
   await B.evaluate(`document.getElementById('roomInput').value = ${JSON.stringify(code)}; true`);
   await B.evaluate("document.getElementById('joinGo').click(); true");
 
-  await waitFor(async () => (await A.evaluate("!document.getElementById('diceOverlay').hidden"))
-    && (await B.evaluate("!document.getElementById('diceOverlay').hidden")));
-  check("双方进入掷骰", true);
-
-  const chooserIsA = await waitFor(async () => {
-    const aHas = await A.evaluate("!!document.querySelector('#diceChoices [data-priority=\"first\"]')");
-    const bHas = await B.evaluate("!!document.querySelector('#diceChoices [data-priority=\"first\"]')");
-    return aHas ? "A" : bHas ? "B" : null;
-  });
-  const chooser = chooserIsA === "A" ? A : B;
-  const picker = chooserIsA === "A" ? B : A;
-  await chooser.evaluate("document.querySelector('#diceChoices [data-priority=\"first\"]').click(); true");
-  await waitFor(async () => (await picker.evaluate("!!document.querySelector('#diceChoices [data-side]')")));
-  await picker.evaluate("document.querySelector('#diceChoices [data-side=\"0\"]').click(); true");
-
+  // 异步模式服务器直接开始对局，不走掷骰选边。
   const started = await waitFor(async () => {
     const sa = await A.evaluate("window.__danteng.started && window.__danteng.mode === 'online'");
     const sb = await B.evaluate("window.__danteng.started && window.__danteng.mode === 'online'");
