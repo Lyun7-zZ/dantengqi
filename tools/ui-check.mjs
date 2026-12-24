@@ -128,6 +128,12 @@ try {
     await sleep(60);
   }
 
+  async function ensureStartMenu() {
+    if (await evaluate("!document.getElementById('homeTop').hidden")) {
+      await click("#menuStart", "开始游戏");
+    }
+  }
+
   const state = (expr) => evaluate(`(() => { const g = window.__danteng; const s = g.state; return (${expr}); })()`);
 
   // 0. 主菜单：未开始时应暂停，且能进入人机子菜单
@@ -140,10 +146,12 @@ try {
   const cAfter = await evaluate("document.getElementById('clk0').textContent");
   check("未开始时计时不走", cBefore === cAfter, `${cBefore} → ${cAfter}`);
 
-  await click("#menuAI", "人机对战");
+  await ensureStartMenu(); await click("#menuAI", "人机对战");
   check("打开人机难度子菜单", (await evaluate("!document.getElementById('homeAI').hidden")) === true);
   await click("#aiBack", "返回");
   check("可以从子菜单返回", (await evaluate("!document.getElementById('homeMain').hidden")) === true);
+  await click("#menuStartBack", "返回一级菜单");
+  check("开始游戏二级菜单可返回一级", (await evaluate("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
 
   await click("#menuRules", "游戏规则");
   check("主菜单可打开规则", (await evaluate("!document.getElementById('rulesOverlay').hidden")) === true);
@@ -156,9 +164,10 @@ try {
   check("18×18 隐藏不适用的神经档", (await evaluate("document.querySelector('[data-level=\"neural\"]').hidden && document.querySelector('[data-level=\"experiment\"]').hidden")) === true);
   await evaluate("const p=document.getElementById('bsPreset'); p.value='12x12'; p.dispatchEvent(new Event('change')); true");
   check("三档均隐藏不适用的神经档", (await evaluate("document.querySelector('[data-level=\"neural\"]').hidden && document.querySelector('[data-level=\"experiment\"]').hidden")) === true);
+  await ensureStartMenu();
   const menuHit = await evaluate("(()=>{const b=document.getElementById('menuLocal'); const r=b.getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); const gm=document.getElementById('gameMenuOverlay'); return e ? `${e.tagName}#${e.id}|${e.closest('.overlay')?.id}|gmHidden=${gm?.hidden}|disp=${gm?getComputedStyle(gm).display:'?'}` : 'none';})()");
   check("玩家对战按钮未被遮挡", menuHit.startsWith("BUTTON#menuLocal"), menuHit);
-  await click("#menuLocal", "玩家对战");
+  await ensureStartMenu(); await click("#menuLocal", "玩家对战");
   check("点击玩家对战进入对局", (await evaluate("window.__danteng.started")) === true);
   check("主菜单已隐藏", (await evaluate("document.getElementById('homeOverlay').hidden")) === true);
 
@@ -287,7 +296,7 @@ try {
   await evaluate("window.__uiAutoConfirm = true; true");
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(200);
-  await click("#menuLocal", "玩家对战");
+  await ensureStartMenu(); await click("#menuLocal", "玩家对战");
   await sleep(200);
   const pliesBefore2 = await state("s.plies");
   const turnBefore3 = await state("s.turn");
@@ -311,7 +320,7 @@ try {
     await click("#toHome", "返回主菜单");
   }
   await sleep(250);
-  await click("#menuLocal", "玩家对战");
+  await ensureStartMenu(); await click("#menuLocal", "玩家对战");
   await sleep(200);
   const pliesBefore3 = await state("s.plies");
   await evaluate(`(() => {
@@ -332,7 +341,7 @@ try {
   await evaluate("window.__uiAutoConfirm = true; true");
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(200);
-  await click("#menuAI", "人机对战");
+  await ensureStartMenu(); await click("#menuAI", "人机对战");
   await click('.menuItem[data-level="normal"]', "普通");
   await sleep(150);
   check("进入人机模式", (await evaluate("window.__danteng.aiSeat !== null")) === true);
@@ -425,7 +434,7 @@ try {
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(120);
 
-  await click("#menuLocal", "玩家对战");
+  await ensureStartMenu(); await click("#menuLocal", "玩家对战");
   check("新局按设置初始化悔棋次数", (await evaluate("window.__danteng.undoLeft[0]")) === 2);
   const cNew = Number(await evaluate("document.getElementById('clk0').textContent"));
   check("新局按设置初始化计时", cNew >= 38 && cNew <= 40, `显示 ${cNew}`);
@@ -459,7 +468,7 @@ try {
     const ready = await evaluate("!!(window.__danteng && window.__danteng.state)").catch(() => false);
     if (ready) break;
   }
-  await click("#menuLocal", "玩家对战");
+  await ensureStartMenu(); await click("#menuLocal", "玩家对战");
   check("开局进入掷骰界面", (await evaluate("!document.getElementById('diceOverlay').hidden")) === true);
 
   // 新版开局先让玩家确认「超时代走 / 不限时」，点「开始掷骰」才掷
@@ -492,7 +501,7 @@ try {
     const ready = await evaluate("!!(window.__danteng && window.__danteng.state)").catch(() => false);
     if (ready) break;
   }
-  await click("#menuLocal", "玩家对战");
+  await ensureStartMenu(); await click("#menuLocal", "玩家对战");
   {
     const gate = await evaluate("!!document.querySelector('#diceChoices .btn.primary')");
     if (gate) await click("#diceChoices .btn.primary", "开始掷骰");

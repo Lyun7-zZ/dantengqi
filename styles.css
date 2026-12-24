@@ -2231,3 +2231,6 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
 #homeOverlay .menuItem { padding-top:9px; padding-bottom:9px; }
 #homeOverlay .menuItem b { font-size:18px; }
 #homeOverlay .fine { margin-bottom:0; }
+
+#homeOverlay .panel.home { counter-reset:menu; }
+#homeOverlay .menu { counter-reset:none; }

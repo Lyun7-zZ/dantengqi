@@ -2252,6 +2252,9 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
 #homeOverlay .menuItem b { font-size:18px; }
 #homeOverlay .fine { margin-bottom:0; }
 
+#homeOverlay .panel.home { counter-reset:menu; }
+#homeOverlay .menu { counter-reset:none; }
+
 </style>
 </head>
 <body>
@@ -2359,7 +2362,13 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
         <button class="btn ghost" id="modeAsync" type="button">异步</button>
       </div>
 
-      <div class="menu" id="homeMain">
+      <div class="menu" id="homeTop">
+        <button class="menuItem" id="menuStart">
+          <b>开始游戏</b><span>玩家对战 / 人机对战 / 联机对战</span>
+        </button>
+      </div>
+
+      <div class="menu" id="homeMain" hidden>
         <button class="menuItem" id="menuLocal">
           <b>玩家对战</b><span>同屏双人</span>
         </button>
@@ -2368,6 +2377,9 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
         </button>
         <button class="menuItem" id="menuNet">
           <b>联机对战</b><span>房间码 · 服务器联机</span>
+        </button>
+        <button class="menuItem back" id="menuStartBack" type="button">
+          <b>返回</b>
         </button>
       </div>
 
@@ -6073,6 +6085,7 @@ const undoBtn = el("undo");
 const restartBtn = el("restart");
 const overlay = el("overlay");
 const homeOverlay = el("homeOverlay");
+const homeTop = el("homeTop");
 const homeMain = el("homeMain");
 const homeAI = el("homeAI");
 const homeCommon = el("homeCommon");
@@ -7258,7 +7271,8 @@ function finishDice(side, sidePicker, firstPerson) {
   diceOverlay.hidden = true;
   renderChoices([]);
   homeOverlay.hidden = true;
-  homeMain.hidden = false;
+  homeTop.hidden = true;
+  homeMain.hidden = true;
   homeAI.hidden = true;
 
   newGame();
@@ -7419,7 +7433,8 @@ function openHomeFromGame() {
   S.paused = true;
   S.preview = null;
   homeOverlay.hidden = false;
-  homeMain.hidden = false;
+  homeTop.hidden = false;
+  homeMain.hidden = true;
   homeAI.hidden = true;
   homeCommon.hidden = false;
   const back = document.getElementById("homeBackBtn");
@@ -7463,7 +7478,8 @@ function goHome() {
   overlay.classList.remove("resultScreen");
   diceOverlay.hidden = true;
   homeOverlay.hidden = false;
-  homeMain.hidden = false;
+  homeTop.hidden = false;
+  homeMain.hidden = true;
   homeAI.hidden = true;
   homeCommon.hidden = false;
   paintHomeFine();
@@ -7549,6 +7565,18 @@ undoNo.addEventListener("click", () => {
   finishUndo(false);
 });
 
+el("menuStart").addEventListener("click", () => {
+  homeTop.hidden = true;
+  homeMain.hidden = false;
+  homeAI.hidden = true;
+  homeCommon.hidden = true;
+});
+el("menuStartBack").addEventListener("click", () => {
+  homeTop.hidden = false;
+  homeMain.hidden = true;
+  homeAI.hidden = true;
+  homeCommon.hidden = false;
+});
 el("menuLocal").addEventListener("click", () => startGame("local"));
 el("menuAI").addEventListener("click", () => {
   homeMain.hidden = true;
@@ -7557,8 +7585,9 @@ el("menuAI").addEventListener("click", () => {
 });
 el("aiBack").addEventListener("click", () => {
   homeAI.hidden = true;
+  homeTop.hidden = true;
   homeMain.hidden = false;
-  homeCommon.hidden = false;
+  homeCommon.hidden = true;
 });
 homeAI.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-level]");
@@ -7708,6 +7737,13 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && S.homeReturnAvailable && !homeOverlay.hidden) {
     e.preventDefault();
     returnToGameFromHome();
+    return;
+  }
+  if (e.key === "Escape" && !homeOverlay.hidden && !homeTop.hidden && homeMain.hidden === false) {
+    homeTop.hidden = false;
+    homeMain.hidden = true;
+    homeAI.hidden = true;
+    homeCommon.hidden = false;
     return;
   }
   if (e.code === "Backquote" && !typing) {

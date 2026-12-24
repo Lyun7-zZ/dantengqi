@@ -41,6 +41,7 @@ const undoBtn = el("undo");
 const restartBtn = el("restart");
 const overlay = el("overlay");
 const homeOverlay = el("homeOverlay");
+const homeTop = el("homeTop");
 const homeMain = el("homeMain");
 const homeAI = el("homeAI");
 const homeCommon = el("homeCommon");
@@ -1226,7 +1227,8 @@ function finishDice(side, sidePicker, firstPerson) {
   diceOverlay.hidden = true;
   renderChoices([]);
   homeOverlay.hidden = true;
-  homeMain.hidden = false;
+  homeTop.hidden = true;
+  homeMain.hidden = true;
   homeAI.hidden = true;
 
   newGame();
@@ -1387,7 +1389,8 @@ function openHomeFromGame() {
   S.paused = true;
   S.preview = null;
   homeOverlay.hidden = false;
-  homeMain.hidden = false;
+  homeTop.hidden = false;
+  homeMain.hidden = true;
   homeAI.hidden = true;
   homeCommon.hidden = false;
   const back = document.getElementById("homeBackBtn");
@@ -1431,7 +1434,8 @@ function goHome() {
   overlay.classList.remove("resultScreen");
   diceOverlay.hidden = true;
   homeOverlay.hidden = false;
-  homeMain.hidden = false;
+  homeTop.hidden = false;
+  homeMain.hidden = true;
   homeAI.hidden = true;
   homeCommon.hidden = false;
   paintHomeFine();
@@ -1517,6 +1521,18 @@ undoNo.addEventListener("click", () => {
   finishUndo(false);
 });
 
+el("menuStart").addEventListener("click", () => {
+  homeTop.hidden = true;
+  homeMain.hidden = false;
+  homeAI.hidden = true;
+  homeCommon.hidden = true;
+});
+el("menuStartBack").addEventListener("click", () => {
+  homeTop.hidden = false;
+  homeMain.hidden = true;
+  homeAI.hidden = true;
+  homeCommon.hidden = false;
+});
 el("menuLocal").addEventListener("click", () => startGame("local"));
 el("menuAI").addEventListener("click", () => {
   homeMain.hidden = true;
@@ -1525,8 +1541,9 @@ el("menuAI").addEventListener("click", () => {
 });
 el("aiBack").addEventListener("click", () => {
   homeAI.hidden = true;
+  homeTop.hidden = true;
   homeMain.hidden = false;
-  homeCommon.hidden = false;
+  homeCommon.hidden = true;
 });
 homeAI.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-level]");
@@ -1676,6 +1693,13 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && S.homeReturnAvailable && !homeOverlay.hidden) {
     e.preventDefault();
     returnToGameFromHome();
+    return;
+  }
+  if (e.key === "Escape" && !homeOverlay.hidden && !homeTop.hidden && homeMain.hidden === false) {
+    homeTop.hidden = false;
+    homeMain.hidden = true;
+    homeAI.hidden = true;
+    homeCommon.hidden = false;
     return;
   }
   if (e.code === "Backquote" && !typing) {
