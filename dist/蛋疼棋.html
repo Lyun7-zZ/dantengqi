@@ -2221,6 +2221,37 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
   .slot .bar { box-shadow:0 0 0 1px var(--text); }
 }
 
+
+/* ===== 2026-12-24 主菜单返回 / 弹窗层级 / 参考 ClickSync 的 typographic navigation ===== */
+#homeOverlay { z-index: 30; background: var(--overlay-bg); }
+#netOverlay { z-index: 40; }
+#diceOverlay { z-index: 50; }
+#pauseOverlay { z-index: 85; }
+#gameMenuOverlay { z-index: 90; }
+#overlay { z-index: 95; }
+#resultFull { z-index: 100; }
+#slotsOverlay { z-index: 140; }
+#undoOverlay { z-index: 180; }
+#saveOverlay { z-index: 190; }
+.toast { z-index: 250; }
+#uiDialogOverlay { z-index: 300; }
+#uiDialogOverlay .uiDialog { width: min(440px, 92vw); }
+.homeBack { position:absolute; left:14px; top:12px; padding:6px 10px; font-size:12px; z-index:2; }
+.panel.home { position:relative; width:min(520px,94vw); }
+#homeOverlay .menu { counter-reset: menu; gap:0; }
+#homeOverlay .menuItem { position:relative; padding:12px 14px 12px 58px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; }
+#homeOverlay .menuItem::before { counter-increment:menu; content:counter(menu, decimal-leading-zero); position:absolute; left:10px; top:16px; font:700 11px/1.2 "Cascadia Mono",Consolas,monospace; letter-spacing:.12em; color:var(--p0); }
+#homeOverlay .menuItem b { font-size:19px; font-weight:800; letter-spacing:-.01em; }
+#homeOverlay .menuItem span { font-size:11.5px; }
+#homeOverlay .menuItem:hover { background:linear-gradient(90deg,color-mix(in srgb,var(--p0) 12%,transparent),transparent); }
+#homeOverlay .menuCommon { border-top:0; padding-top:0; }
+#homeOverlay .menuItem.back { padding-left:14px; }
+#homeOverlay .menuItem.back::before { content:none; }
+
+#homeOverlay .menuItem { padding-top:9px; padding-bottom:9px; }
+#homeOverlay .menuItem b { font-size:18px; }
+#homeOverlay .fine { margin-bottom:0; }
+
 </style>
 </head>
 <body>
@@ -2319,6 +2350,7 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
   <!-- 主菜单 -->
   <div class="overlay" id="homeOverlay">
     <div class="panel home">
+      <button class="homeBack btn ghost" id="homeBackBtn" type="button" hidden>← 返回对局</button>
       <div class="panelIcon">🎲</div>
       <h2>蛋疼棋</h2>
       <p class="sub" id="homeSub">标准 18×18 棋盘（可选快速 8×8 / 休闲 12×12）· 越过终点线者胜</p>
@@ -7067,6 +7099,9 @@ function startGame(mode) {
   overlay.hidden = true;
   overlay.classList.remove("resultScreen");
   homeOverlay.hidden = true;
+  S.homeReturnAvailable = false;
+  const homeBackBtn = document.getElementById("homeBackBtn");
+  if (homeBackBtn) homeBackBtn.hidden = true;
   hideGameMenu();
   settingsOverlay.hidden = true;
   rulesOverlay.hidden = true;
@@ -7294,16 +7329,13 @@ function ensureGameMenu() {
       S.menuPaused = false;
       restartBtn.click();
     } else if (action === "home") {
-      if (await uiConfirm("返回主菜单将结束当前对局，确定？")) {
-        if (S.mode === "online" && S.started && !S.gameOver) {
-          NET.client?.send({ t: "resign" });
-          setTimeout(() => { stopNet(); goHome(); }, 300);
-          return;
-        }
-        S.paused = false;
-        S.menuPaused = false;
-        goHome();
+      if (S.mode === "online" && S.started && !S.gameOver) {
+        if (!await uiConfirm("返回主菜单将认输，确定？")) return;
+        NET.client?.send({ t: "resign" });
+        setTimeout(() => { stopNet(); goHome(); }, 300);
+        return;
       }
+      openHomeFromGame();
     }
   });
 }
@@ -7380,8 +7412,39 @@ function ensureResultActions() {
   }
 }
 
+function openHomeFromGame() {
+  if (!S.started || S.gameOver) { goHome(); return; }
+  hideGameMenu();
+  S.homeReturnAvailable = true;
+  S.paused = true;
+  S.preview = null;
+  homeOverlay.hidden = false;
+  homeMain.hidden = false;
+  homeAI.hidden = true;
+  homeCommon.hidden = false;
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = false;
+  paintHomeFine();
+  paint();
+}
+
+function returnToGameFromHome() {
+  if (!S.homeReturnAvailable) return;
+  S.homeReturnAvailable = false;
+  homeOverlay.hidden = true;
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = true;
+  S.paused = false;
+  S.lastTs = performance.now();
+  if (S.started && !S.gameOver) openGameMenu();
+  else paint();
+}
+
 function goHome() {
   closeDrop();
+  S.homeReturnAvailable = false;
+  const homeBack = document.getElementById("homeBackBtn");
+  if (homeBack) homeBack.hidden = true;
   clearTimeout(S.handshakeTimer);
   stopNet();
   S.started = false;
@@ -7536,6 +7599,7 @@ rulesClose.addEventListener("click", closeRules);
 settingsSave.addEventListener("click", saveSettings);
 settingsCancel.addEventListener("click", closeSettings);
 el("slotsLibrary")?.addEventListener("click", () => { slotsOverlay.hidden = true; window.__openLibrary?.("games"); });
+document.getElementById("homeBackBtn")?.addEventListener("click", returnToGameFromHome);
 toHomeBtn.addEventListener("click", goHome);
 
 restartBtn.addEventListener("click", async () => {
@@ -7639,6 +7703,11 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !document.getElementById("uiDialogOverlay")?.hidden) {
     e.preventDefault();
     uiDialogFinish(null);
+    return;
+  }
+  if (e.key === "Escape" && S.homeReturnAvailable && !homeOverlay.hidden) {
+    e.preventDefault();
+    returnToGameFromHome();
     return;
   }
   if (e.code === "Backquote" && !typing) {

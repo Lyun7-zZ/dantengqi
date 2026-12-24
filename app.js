@@ -1067,6 +1067,9 @@ function startGame(mode) {
   overlay.hidden = true;
   overlay.classList.remove("resultScreen");
   homeOverlay.hidden = true;
+  S.homeReturnAvailable = false;
+  const homeBackBtn = document.getElementById("homeBackBtn");
+  if (homeBackBtn) homeBackBtn.hidden = true;
   hideGameMenu();
   settingsOverlay.hidden = true;
   rulesOverlay.hidden = true;
@@ -1294,16 +1297,13 @@ function ensureGameMenu() {
       S.menuPaused = false;
       restartBtn.click();
     } else if (action === "home") {
-      if (await uiConfirm("返回主菜单将结束当前对局，确定？")) {
-        if (S.mode === "online" && S.started && !S.gameOver) {
-          NET.client?.send({ t: "resign" });
-          setTimeout(() => { stopNet(); goHome(); }, 300);
-          return;
-        }
-        S.paused = false;
-        S.menuPaused = false;
-        goHome();
+      if (S.mode === "online" && S.started && !S.gameOver) {
+        if (!await uiConfirm("返回主菜单将认输，确定？")) return;
+        NET.client?.send({ t: "resign" });
+        setTimeout(() => { stopNet(); goHome(); }, 300);
+        return;
       }
+      openHomeFromGame();
     }
   });
 }
@@ -1380,8 +1380,39 @@ function ensureResultActions() {
   }
 }
 
+function openHomeFromGame() {
+  if (!S.started || S.gameOver) { goHome(); return; }
+  hideGameMenu();
+  S.homeReturnAvailable = true;
+  S.paused = true;
+  S.preview = null;
+  homeOverlay.hidden = false;
+  homeMain.hidden = false;
+  homeAI.hidden = true;
+  homeCommon.hidden = false;
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = false;
+  paintHomeFine();
+  paint();
+}
+
+function returnToGameFromHome() {
+  if (!S.homeReturnAvailable) return;
+  S.homeReturnAvailable = false;
+  homeOverlay.hidden = true;
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = true;
+  S.paused = false;
+  S.lastTs = performance.now();
+  if (S.started && !S.gameOver) openGameMenu();
+  else paint();
+}
+
 function goHome() {
   closeDrop();
+  S.homeReturnAvailable = false;
+  const homeBack = document.getElementById("homeBackBtn");
+  if (homeBack) homeBack.hidden = true;
   clearTimeout(S.handshakeTimer);
   stopNet();
   S.started = false;
@@ -1536,6 +1567,7 @@ rulesClose.addEventListener("click", closeRules);
 settingsSave.addEventListener("click", saveSettings);
 settingsCancel.addEventListener("click", closeSettings);
 el("slotsLibrary")?.addEventListener("click", () => { slotsOverlay.hidden = true; window.__openLibrary?.("games"); });
+document.getElementById("homeBackBtn")?.addEventListener("click", returnToGameFromHome);
 toHomeBtn.addEventListener("click", goHome);
 
 restartBtn.addEventListener("click", async () => {
@@ -1639,6 +1671,11 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !document.getElementById("uiDialogOverlay")?.hidden) {
     e.preventDefault();
     uiDialogFinish(null);
+    return;
+  }
+  if (e.key === "Escape" && S.homeReturnAvailable && !homeOverlay.hidden) {
+    e.preventDefault();
+    returnToGameFromHome();
     return;
   }
   if (e.code === "Backquote" && !typing) {

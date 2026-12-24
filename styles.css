@@ -2200,3 +2200,34 @@ html[data-theme] body.replaying .boardWrap { --h: clamp(180px, min(calc(100dvh -
   .btn, .menuItem, .sizePicker, .clock { border-color:var(--text); }
   .slot .bar { box-shadow:0 0 0 1px var(--text); }
 }
+
+
+/* ===== 2026-12-24 主菜单返回 / 弹窗层级 / 参考 ClickSync 的 typographic navigation ===== */
+#homeOverlay { z-index: 30; background: var(--overlay-bg); }
+#netOverlay { z-index: 40; }
+#diceOverlay { z-index: 50; }
+#pauseOverlay { z-index: 85; }
+#gameMenuOverlay { z-index: 90; }
+#overlay { z-index: 95; }
+#resultFull { z-index: 100; }
+#slotsOverlay { z-index: 140; }
+#undoOverlay { z-index: 180; }
+#saveOverlay { z-index: 190; }
+.toast { z-index: 250; }
+#uiDialogOverlay { z-index: 300; }
+#uiDialogOverlay .uiDialog { width: min(440px, 92vw); }
+.homeBack { position:absolute; left:14px; top:12px; padding:6px 10px; font-size:12px; z-index:2; }
+.panel.home { position:relative; width:min(520px,94vw); }
+#homeOverlay .menu { counter-reset: menu; gap:0; }
+#homeOverlay .menuItem { position:relative; padding:12px 14px 12px 58px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; }
+#homeOverlay .menuItem::before { counter-increment:menu; content:counter(menu, decimal-leading-zero); position:absolute; left:10px; top:16px; font:700 11px/1.2 "Cascadia Mono",Consolas,monospace; letter-spacing:.12em; color:var(--p0); }
+#homeOverlay .menuItem b { font-size:19px; font-weight:800; letter-spacing:-.01em; }
+#homeOverlay .menuItem span { font-size:11.5px; }
+#homeOverlay .menuItem:hover { background:linear-gradient(90deg,color-mix(in srgb,var(--p0) 12%,transparent),transparent); }
+#homeOverlay .menuCommon { border-top:0; padding-top:0; }
+#homeOverlay .menuItem.back { padding-left:14px; }
+#homeOverlay .menuItem.back::before { content:none; }
+
+#homeOverlay .menuItem { padding-top:9px; padding-bottom:9px; }
+#homeOverlay .menuItem b { font-size:18px; }
+#homeOverlay .fine { margin-bottom:0; }

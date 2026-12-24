@@ -150,6 +150,7 @@ try {
   await click("#rulesClose", "知道了");
 
   check("默认棋盘为 18×18", (await evaluate("window.__danteng.boardCols===18 && window.__danteng.boardRows===18")) === true);
+  check("确认弹窗层级高于棋谱库与结果页", (await evaluate("Number(getComputedStyle(document.getElementById('uiDialogOverlay')).zIndex) >= 300")) === true);
   check("棋盘仅有三档且无自定义", (await evaluate("(()=>{const s=document.getElementById('bsPreset'); return s && s.options.length===3 && !document.getElementById('bsCols') && !document.getElementById('bsRows') && [...s.options].every(o=>o.value!=='custom');})()")) === true);
   check("三档命名正确", (await evaluate("[...document.getElementById('bsPreset').options].map(o=>o.textContent).join('|')")) === "快速 · 8×8|休闲 · 12×12|标准 · 18×18");
   check("18×18 隐藏不适用的神经档", (await evaluate("document.querySelector('[data-level=\"neural\"]').hidden && document.querySelector('[data-level=\"experiment\"]').hidden")) === true);
@@ -412,9 +413,17 @@ try {
   await evaluate("window.__uiAutoConfirm = true; true");
   await click('[data-gm="home"]', "返回主菜单");
   await sleep(150);
-  check("可以从游戏菜单返回主菜单",
+  check("可以从游戏菜单返回主菜单且不丢局",
     (await evaluate("!document.getElementById('homeOverlay').hidden")) === true
-    && (await evaluate("window.__danteng.started")) === false);
+    && (await evaluate("window.__danteng.started")) === true
+    && (await evaluate("!document.getElementById('homeBackBtn').hidden")) === true);
+  await click("#homeBackBtn", "返回对局");
+  await sleep(150);
+  check("主菜单可返回对局",
+    (await evaluate("!document.getElementById('gameMenuOverlay').hidden")) === true
+    && (await evaluate("window.__danteng.started")) === true);
+  await click('[data-gm="home"]', "返回主菜单");
+  await sleep(120);
 
   await click("#menuLocal", "玩家对战");
   check("新局按设置初始化悔棋次数", (await evaluate("window.__danteng.undoLeft[0]")) === 2);
