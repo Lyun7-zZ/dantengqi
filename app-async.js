@@ -1061,6 +1061,7 @@ function newGame(announce = false) {
 function leaveHomeView() {
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   S.homeReturnAvailable = false;
   const back = document.getElementById("homeBackBtn");
@@ -1361,6 +1362,7 @@ function showHomeBase() {
   hideGameMenu();
   homeOverlay.hidden = false;
   document.body.classList.add("inHome");
+  document.body.classList.remove("inGame");
   uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
   paintHomeFine();
   paint();
@@ -1381,6 +1383,7 @@ function returnToGameFromHome() {
   S.homeReturnAvailable = false;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   const back = document.getElementById("homeBackBtn");
   if (back) back.hidden = true;
   S.paused = false;
@@ -1954,6 +1957,7 @@ function startOnlineGame(snap) {
   netOverlay.hidden = true;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   paint();
   const mine = snap.sides?.[NET.seat];
@@ -2191,7 +2195,7 @@ if (demo) {
   newGame();
   S.started = true;
   homeOverlay.hidden = true;
-  document.body.classList.remove('inHome');
+  document.body.classList.remove('inHome'); document.body.classList.add('inGame');
   const st = createState(0);
   st.hWall[0 * (ROWS - 1) + 9] = 1;
   st.hWall[3 * (ROWS - 1) + 6] = 1;
@@ -2464,6 +2468,7 @@ function enterHistoryReplay(source = "gameMenu") {
   S.preview = null;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   document.body.classList.add("replaying");
   document.getElementById("replayDock").hidden = false;
@@ -2576,6 +2581,7 @@ uiFitBoard(viewState);
 
 if (demo) {
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   homeOverlay.hidden = true;
   uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
   paint();

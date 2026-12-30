@@ -82,8 +82,10 @@ function applyMode(next) {
 
 function choose(next) {
   if (next === play) return;
+  document.body.classList.remove("inGame");
+  document.body.classList.add("inHome");
   try { sessionStorage.setItem("danteng.play", next); } catch { /* ignore */ }
-  sessionStorage.removeItem("danteng.autostart");
+  try { sessionStorage.removeItem("danteng.autostart"); } catch { /* ignore */ }
   const url = new URL(location.href);
   url.searchParams.set("play", next);
   location.assign(url.href);

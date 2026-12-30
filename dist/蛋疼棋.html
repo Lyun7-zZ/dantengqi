@@ -14,6 +14,11 @@
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
     } catch {}
+    try {
+      const qp = new URLSearchParams(location.search).get("play");
+      const sp = sessionStorage.getItem("danteng.play");
+      document.documentElement.dataset.play = (qp === "async" || qp === "turn") ? qp : (sp === "async" ? "async" : "turn");
+    } catch {}
   </script>
   <style>
 /* ==========================================================================
@@ -1323,6 +1328,9 @@ body.inHome .meta,
 body.inHome #homeBtn,
 body.inHome .turnBar { visibility: hidden; }
 body.inHome #boardWrap { opacity: 0; pointer-events: none; }
+#boardWrap { opacity: 0; transition: none; }
+body.inGame #boardWrap { opacity: 1; }
+body:not(.inGame) #boardWrap { opacity: 0; pointer-events: none; }
 body.inHome .stage {
   background-image:
     radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--p0) 11%, transparent) 0%, transparent 58%),
@@ -1334,7 +1342,7 @@ body.inHome .stage {
 
 </style>
 </head>
-<body>
+<body class="inHome">
   <div class="app" id="appRoot">
     <header class="topbar" id="topbar">
       <div class="brandGroup">
@@ -7139,6 +7147,7 @@ function startGame(mode) {
   overlay.classList.remove("resultScreen");
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   S.homeReturnAvailable = false;
   const homeBackBtn = document.getElementById("homeBackBtn");
@@ -7303,6 +7312,7 @@ function finishDice(side, sidePicker, firstPerson) {
   diceOverlay.hidden = true;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   uiSetHomeLevel("root", { labels: homeLabels(), showSize: true });
 
@@ -7412,6 +7422,7 @@ function showHomeBase() {
   hideGameMenu();
   homeOverlay.hidden = false;
   document.body.classList.add("inHome");
+  document.body.classList.remove("inGame");
   uiSetHomeLevel("root", { labels: homeLabels(), showSize: document.documentElement.dataset.play !== "async" });
   paintHomeFine();
   paint();
@@ -7432,6 +7443,7 @@ function returnToGameFromHome() {
   S.homeReturnAvailable = false;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   const back = document.getElementById("homeBackBtn");
   if (back) back.hidden = true;
   S.paused = false;
@@ -7532,6 +7544,7 @@ el("menuNet").addEventListener("click", () => {
   if (window.__dantengHandoff?.("turn", "net")) return;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   openNet();
 });
 el("netBack").addEventListener("click", () => { uiModal.closeById("net"); netOverlay.hidden = true; });
@@ -7953,6 +7966,7 @@ function handleServerMessage(msg) {
 function showServerDice(msg) {
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   uiModal.open(diceOverlay, { id: "dice", closable: false });
   const cd = document.getElementById("diceCancel");
   if (cd) cd.hidden = true;
@@ -8036,6 +8050,7 @@ function startOnlineGame(snap, opts = {}) {
   netOverlay.hidden = true;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   resultFull.hidden = true;
   paint();
@@ -8245,6 +8260,7 @@ function resumeSlot(slot) {
   uiModal.closeAll("resume");
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   buildBoard();
   paint();
@@ -8279,7 +8295,7 @@ if (demo) {
   newGame();
   S.started = true;
   homeOverlay.hidden = true;
-  document.body.classList.remove('inHome');
+  document.body.classList.remove('inHome'); document.body.classList.add('inGame');
   const st = createState(0);
   st.hWall[0 * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + 9] = 1;
   st.hWall[3 * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + 6] = 1;
@@ -8487,6 +8503,7 @@ function loadPosition(p) {
   uiModal.closeAll("position");
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   buildBoard();
   paint();
@@ -8710,6 +8727,7 @@ function enterReplay(rec, source = "result") {
   S.preview = null;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   document.body.classList.add("replaying");
   document.getElementById("replayDock").hidden = false;
@@ -8857,6 +8875,7 @@ if (pendingStart && !demo) {
   if (pendingStart === "net") {
     homeOverlay.hidden = true;
     document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
     openNet();
   } else {
     startGame(pendingStart);
@@ -10859,6 +10878,7 @@ function newGame(announce = false) {
 function leaveHomeView() {
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   S.homeReturnAvailable = false;
   const back = document.getElementById("homeBackBtn");
@@ -11159,6 +11179,7 @@ function showHomeBase() {
   hideGameMenu();
   homeOverlay.hidden = false;
   document.body.classList.add("inHome");
+  document.body.classList.remove("inGame");
   uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
   paintHomeFine();
   paint();
@@ -11179,6 +11200,7 @@ function returnToGameFromHome() {
   S.homeReturnAvailable = false;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   const back = document.getElementById("homeBackBtn");
   if (back) back.hidden = true;
   S.paused = false;
@@ -11752,6 +11774,7 @@ function startOnlineGame(snap) {
   netOverlay.hidden = true;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   paint();
   const mine = snap.sides?.[NET.seat];
@@ -11989,7 +12012,7 @@ if (demo) {
   newGame();
   S.started = true;
   homeOverlay.hidden = true;
-  document.body.classList.remove('inHome');
+  document.body.classList.remove('inHome'); document.body.classList.add('inGame');
   const st = createState(0);
   st.hWall[0 * (ROWS - 1) + 9] = 1;
   st.hWall[3 * (ROWS - 1) + 6] = 1;
@@ -12262,6 +12285,7 @@ function enterHistoryReplay(source = "gameMenu") {
   S.preview = null;
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   boardWrap.hidden = false;
   document.body.classList.add("replaying");
   document.getElementById("replayDock").hidden = false;
@@ -12374,6 +12398,7 @@ uiFitBoard(viewState);
 
 if (demo) {
   document.body.classList.remove("inHome");
+  document.body.classList.add("inGame");
   homeOverlay.hidden = true;
   uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
   paint();
@@ -12474,8 +12499,10 @@ function applyMode(next) {
 
 function choose(next) {
   if (next === play) return;
+  document.body.classList.remove("inGame");
+  document.body.classList.add("inHome");
   try { sessionStorage.setItem("danteng.play", next); } catch { /* ignore */ }
-  sessionStorage.removeItem("danteng.autostart");
+  try { sessionStorage.removeItem("danteng.autostart"); } catch { /* ignore */ }
   const url = new URL(location.href);
   url.searchParams.set("play", next);
   location.assign(url.href);

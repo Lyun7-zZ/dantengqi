@@ -106,7 +106,7 @@ try {
     await ev("window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return false; }; true");
 
     check(`[${mode}] 一级菜单只含开始游戏与功能入口`, (await ev("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
-    check(`[${mode}] 未进入游戏时不加载棋盘 DOM`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0")) === true);
+    check(`[${mode}] 未进入游戏时不加载棋盘 DOM 且棋盘不可见`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0 && Number(getComputedStyle(document.getElementById('boardWrap')).opacity) === 0")) === true);
     await clickCss("#menuStart");
     check(`[${mode}] 点击开始游戏进入二级菜单`, (await ev("!document.getElementById('homeMain').hidden")) === true);
     if (mode === "turn") {

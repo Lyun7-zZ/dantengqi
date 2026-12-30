@@ -14,10 +14,15 @@
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
     } catch {}
+    try {
+      const qp = new URLSearchParams(location.search).get("play");
+      const sp = sessionStorage.getItem("danteng.play");
+      document.documentElement.dataset.play = (qp === "async" || qp === "turn") ? qp : (sp === "async" ? "async" : "turn");
+    } catch {}
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="inHome">
   <div class="app" id="appRoot">
     <header class="topbar" id="topbar">
       <div class="brandGroup">
