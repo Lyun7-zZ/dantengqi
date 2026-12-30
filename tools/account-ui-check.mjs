@@ -127,8 +127,16 @@ try {
   await clickCss('[data-lb-tab="normal"]');
   check(`[${mode}] 简单难度分榜切换（大师分榜无普通胜利者）`, (await ev("!document.getElementById('lbBody').textContent.includes('大师兄')")) === true);
   await clickCss('[data-lb-tab="easy"]');
+  await ev("window.__tabBtnRef = document.querySelector('[data-lb-tab=\"normal\"]'); window.__tabBtnRef.focus(); true");
   await clickCss('[data-lb-tab="normal"]');
   check(`[${mode}] 普通难度分榜显示普通通关 1 次`, (await ev("document.getElementById('lbBody').textContent.includes('小棋手')")) === true);
+  check(`[${mode}] 切换榜单 Tab 不重建节点且不丢失键盘焦点`,
+    (await ev("window.__tabBtnRef === document.querySelector('[data-lb-tab=\"normal\"]') && document.activeElement === window.__tabBtnRef")) === true);
+  await clickCss('[data-lb-tab="overall"]');
+  await clickCss("#modeTurn");
+  await clickCss("#modeBoard");
+  check(`[${mode}] 有缓存切回排行榜立即保留表格不闪加载占位`,
+    (await ev("!!document.querySelector('#lbBody table') && !document.getElementById('lbBody').textContent.includes('正在加载')")) === true);
 
   // 我的成绩卡显示当前账号
   check(`[${mode}] 排行榜显示我的排名卡片`, (await ev("document.getElementById('lbMyCard').textContent.includes('小棋手')")) === true);

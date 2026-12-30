@@ -130,8 +130,8 @@ export function uiOpenSettings({ settings, onSave, liveApply = false, isOnline =
   const ov = document.getElementById("settingsOverlay");
   ov.className = "overlay settingsOverlay";
   const subText = liveApply
-    ? "保存后立即应用到本局，并保存为默认开局配置 · 主题立即生效"
-    : (isOnline ? "联机计时由服务器统一 · 此处配置保存为本地/人机默认开局偏好" : "作为默认开局配置，下次开局直接生效 · 主题立即生效");
+    ? "保存后应用到本局并作为默认配置"
+    : (isOnline ? "联机计时统一 · 保存为本地默认配置" : "保存为默认开局配置，主题立即生效");
   ov.innerHTML = `
     <div class="panel modalCard settingsCard" role="document">
       <div class="panelHead">

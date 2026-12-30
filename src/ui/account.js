@@ -155,7 +155,7 @@ function renderAuthCard(ov) {
     uiDom("div", { class: "panelHead" },
       uiDom("div", {},
         uiDom("h2", { text: "账号" }),
-        uiDom("p", { class: "sub", text: "登录后，回合制人机对战的胜利会自动计入排行榜" }),
+        uiDom("p", { class: "sub", text: "登录后，人机对战的胜利会自动计入排行榜" }),
       ),
       uiBtn("✕", "iconBtn", () => uiModal.closeById("auth", "close"), { class: "iconBtn", "aria-label": "关闭" }),
     ),
@@ -249,7 +249,20 @@ export function uiReportAiResult({ gameId, difficulty, winner, humanSeat, plies 
         try { localStorage.setItem(AUTH_KEY, JSON.stringify(authCache)); } catch { /* ignore */ }
         emitAuthChange();
       }
-      if (!j.duplicate) {
+      const ov = document.getElementById("overlay");
+      const head = document.querySelector("#overlay .resultCard .panelHead");
+      const resultShown = ov && !ov.hidden && head;
+      if (resultShown) {
+        // 结果卡片内嵌持久徽章展示上榜结果，不再同时弹重复 Toast
+        let badge = document.getElementById("lbResultBadge");
+        if (!badge) {
+          badge = uiDom("div", { class: "lbResultBadge", id: "lbResultBadge" });
+          head.appendChild(badge);
+        }
+        badge.textContent = j.duplicate
+          ? `🏆 本局已记录 · 综合积分 ${j.user?.score ?? "—"}`
+          : `🏆 本局通关已计入排行榜 · 综合积分 ${j.user?.score ?? "—"} · 总榜第 ${j.rank ?? "—"} 名`;
+      } else if (!j.duplicate) {
         uiToast(`🏆 通关已计入排行榜！当前积分 ${j.user?.score ?? "—"} · 排名 #${j.rank ?? "—"}`);
       }
       if (!document.getElementById("lbPanel")?.hidden) uiLoadLeaderboard();
@@ -286,6 +299,7 @@ export function uiSwitchHomeView(view) {
     turnBtn?.setAttribute("aria-pressed", "false");
     boardBtn?.setAttribute("aria-pressed", "true");
     document.body.classList.add("viewingLb");
+    // 已有缓存数据时切回榜单静默刷新，不再闪「正在加载」占位
     uiLoadLeaderboard();
   } else {
     lb.hidden = true;
@@ -299,70 +313,118 @@ export function uiSwitchHomeView(view) {
 }
 
 let lbErrorMsg = "";
+let lbFetching = false;
 
 export function uiLoadLeaderboard() {
   const listEl = document.getElementById("lbBody");
-  if (!listEl) return Promise.resolve();
+  if (!listEl || lbFetching) return Promise.resolve();
+  lbFetching = true;
   lbErrorMsg = "";
-  listEl.innerHTML = `<div class="lbLoading">正在加载排行榜…</div>`;
+  const refreshBtn = document.getElementById("lbRefreshBtn");
+  if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "刷新中…"; }
+
+  // 首次加载（无缓存数据）才显示加载占位；已有数据时静默更新，不闪空白
+  if (!lbData) {
+    listEl.innerHTML = `<div class="lbLoading">正在加载排行榜…</div>`;
+    renderLbMyCard();
+    ensureLbTabs();
+    syncLbTabsActive();
+  }
+
   return authRequest("/api/leaderboard", "GET")
     .then((j) => {
       lbData = j;
       renderLeaderboard();
     })
     .catch((e) => {
-      lbData = null;
-      lbErrorMsg = e?.message || "请确认通过在线站点访问";
-      renderLeaderboard();
+      if (lbData) {
+        // 有旧数据时保留旧榜单，仅提示刷新失败，不清空好数据
+        uiToast("排行榜刷新失败，暂显示上次数据：" + (e?.message || "网络异常"), true);
+      } else {
+        lbErrorMsg = e?.message || "请确认通过在线站点访问";
+        renderLeaderboard();
+      }
+    })
+    .finally(() => {
+      lbFetching = false;
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "刷新"; }
     });
 }
 
-function renderLeaderboard() {
-  const myEl = document.getElementById("lbMyCard");
+const TAB_DEFS = [["overall", "综合总榜"], ...UI_AI_LEVELS.map((lv) => [lv, UI_LEVEL_NAMES[lv]])];
+
+function ensureLbTabs() {
   const tabsEl = document.getElementById("lbTabs");
-  const bodyEl = document.getElementById("lbBody");
-  if (!bodyEl || !tabsEl) return;
-
-  // 顶部“我的成绩/登录提示”卡片
-  const st = loadStoredAuth();
-  if (myEl) {
-    uiClear(myEl);
-    if (st && st.name) {
-      myEl.classList.add("hasUser");
-      const myRow = lbData?.overall?.find((r) => r.name === st.name);
-      const rankIdx = lbData?.overall ? lbData.overall.indexOf(myRow) : -1;
-      myEl.append(
-        uiDom("span", { class: "lbMyTitle", text: `当前账号：${st.name}` }),
-        uiDom("span", { class: "lbMyStats", text: !lbData
-          ? "已登录 · 联网后可同步你的排行数据"
-          : myRow
-            ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
-            : "暂未上榜 —— 去回合制「人机对战」赢一局即可登榜！" }),
-      );
-    } else {
-      myEl.classList.remove("hasUser");
-      myEl.append(
-        uiDom("span", { class: "lbMyStats", text: "未登录账号 —— 登录后通关成绩才会记录并排名" }),
-        uiBtn("登录 / 注册", "primary sm", () => uiOpenAuthDialog({ mode: "login" })),
-      );
-    }
-  }
-
-  // 标签页：总榜 + 各难度分榜
+  if (!tabsEl || tabsEl.dataset.bound === "1") return;
+  tabsEl.dataset.bound = "1";
   uiClear(tabsEl);
-  const tabDefs = [["overall", "综合总榜"], ...UI_AI_LEVELS.map((lv) => [lv, UI_LEVEL_NAMES[lv]])];
-  for (const [id, label] of tabDefs) {
-    tabsEl.appendChild(uiBtn(label, "tabBtn", () => { lbTab = id; renderLeaderboard(); }, {
+  for (const [id, label] of TAB_DEFS) {
+    tabsEl.appendChild(uiBtn(label, "tabBtn", () => {
+      if (lbTab === id) return;
+      lbTab = id;
+      syncLbTabsActive();
+      renderLbBody();
+    }, {
       dataset: { lbTab: id },
+      role: "tab",
+      ariaSelected: lbTab === id ? "true" : "false",
       class: `btn tabBtn${lbTab === id ? " active" : ""}`,
     }));
   }
+}
 
-  // 表格内容
+function syncLbTabsActive() {
+  const tabsEl = document.getElementById("lbTabs");
+  if (!tabsEl) return;
+  tabsEl.querySelectorAll("[data-lb-tab]").forEach((b) => {
+    const on = b.dataset.lbTab === lbTab;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+    b.setAttribute("tabindex", on ? "0" : "-1");
+  });
+}
+
+function renderLbMyCard() {
+  const myEl = document.getElementById("lbMyCard");
+  if (!myEl) return;
+  uiClear(myEl);
+  const st = loadStoredAuth();
+  if (st && st.name) {
+    myEl.classList.add("hasUser");
+    const myRow = lbData?.overall?.find((r) => r.name === st.name);
+    const rankIdx = myRow && lbData?.overall ? lbData.overall.indexOf(myRow) : -1;
+    myEl.append(
+      uiDom("span", { class: "lbMyTitle", text: `当前账号：${st.name}` }),
+      uiDom("span", { class: "lbMyStats", text: !lbData
+        ? "已登录 · 联网后可同步你的排行数据"
+        : myRow
+          ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
+          : "暂未上榜 —— 去「人机对战」赢一局即可登榜！" }),
+    );
+  } else {
+    myEl.classList.remove("hasUser");
+    myEl.append(
+      uiDom("span", { class: "lbMyStats", text: "未登录账号 —— 登录后通关成绩才会记录并排名" }),
+      uiBtn("登录 / 注册", "ghost sm", () => uiOpenAuthDialog({ mode: "login" }), { class: "btn ghost sm" }),
+    );
+  }
+}
+
+function renderLeaderboard() {
+  renderLbMyCard();
+  ensureLbTabs();
+  syncLbTabsActive();
+  renderLbBody();
+}
+
+function renderLbBody() {
+  const bodyEl = document.getElementById("lbBody");
+  if (!bodyEl) return;
+  bodyEl.setAttribute("role", "tabpanel");
   uiClear(bodyEl);
   if (!lbData) {
     bodyEl.appendChild(uiDom("div", { class: "emptyState" },
-      uiDom("div", { class: "emptyIcon", text: "📡" }),
+      uiDom("div", { class: "emptyIcon", text: "🏆" }),
       uiDom("b", { text: lbErrorMsg ? "暂时无法加载排行榜" : "正在加载排行榜…" }),
       uiDom("p", { text: lbErrorMsg || "请稍候" }),
       lbErrorMsg ? uiBtn("重新加载", "ghost sm", () => uiLoadLeaderboard(), { id: "lbRetryBtn", class: "btn ghost sm", style: { marginTop: "10px" } }) : null,
@@ -370,6 +432,7 @@ function renderLeaderboard() {
     return;
   }
 
+  const st = loadStoredAuth();
   if (lbTab === "overall") {
     const rows = lbData.overall || [];
     if (!rows.length) {

@@ -886,7 +886,7 @@ body.replaying .topbar .btn { pointer-events: none; opacity: 0.4; }
   background: transparent; color: var(--text); font: inherit;
   transition: background 0.15s, padding-left 0.15s;
 }
-.home .menuItem::before {
+.home .menuItem:not(.back)::before {
   counter-increment: homeMenu; content: counter(homeMenu, decimal-leading-zero);
   position: absolute; left: 12px; top: 14px;
   font: 700 11px/1.3 var(--font-mono); letter-spacing: 0.1em; color: var(--p0);
@@ -1589,6 +1589,34 @@ body.inHome .stage {
   #homePanel .homeBrand { margin-bottom: 6px; }
 }
 
+
+/* 返回项使用箭头符号，不参与 01/02 编号，避免看起来像第 8 个难度档位 */
+.home .menuItem.back { margin-top: 6px; border-bottom: 0; border-top: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: 0 0 10px 10px; }
+.home .menuItem.back::before { content: "←"; position: absolute; left: 13px; top: 12px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.home .menuItem.back:hover::before { color: var(--p0); }
+.home .menuItem.heroItem::before { counter-increment: homeMenu; }
+
+/* 排行榜切换标签焦点可见与流畅过渡 */
+.lbTabs .tabBtn:focus-visible { outline: 2px solid var(--p0); outline-offset: 2px; }
+
+/* 结算页内嵌上榜徽章 */
+.lbResultBadge {
+  display: inline-block; margin-top: 10px; padding: 6px 13px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; line-height: 1.4;
+  background: color-mix(in srgb, var(--p0) 13%, transparent);
+  color: var(--p0); border: 1px solid color-mix(in srgb, var(--p0) 38%, transparent);
+}
+
+/* 设置弹窗底栏与滚动区分隔更清晰，手机端数字项紧凑三列减少首屏挤压 */
+.settingsCard .panelFoot { border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.14); position: relative; z-index: 2; }
+@media (max-width: 560px) {
+  .settingsCard .formGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .settingsCard .fieldRow { padding: 8px 7px; gap: 5px; }
+  .settingsCard .fieldRow > span { font-size: 11.5px; }
+  .settingsCard .fieldRow small { font-size: 10px; }
+  .settingsCard .fieldRow input { padding: 6px 6px; font-size: 14px; }
+}
+
 </style>
 </head>
 <body class="inHome">
@@ -1596,7 +1624,7 @@ body.inHome .stage {
     <header class="topbar" id="topbar">
       <div class="brandGroup">
         <div class="brand">蛋疼棋<span class="ver">v1.0</span></div>
-        <span class="modeBadge" id="modeBadge">回合制</span>
+        <span class="modeBadge" id="modeBadge">人机对战</span>
       </div>
       <div class="clocks" id="clocks" role="group" aria-label="双方计时">
         <div class="clock" id="clock0">
@@ -1759,7 +1787,7 @@ body.inHome .stage {
           <div class="panelHead">
             <div>
               <h2 id="lbTitle">排行榜</h2>
-              <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+              <p class="sub">各账号在不同 AI 难度下的通关次数排名</p>
             </div>
             <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
           </div>
@@ -1872,7 +1900,7 @@ body.inHome .stage {
           </div>
           <div class="switchGrid">
             <label class="switchRow startOpt" id="optUntimedRow" for="optUntimed">
-              <span class="switchCopy"><b>不限时</b><small>不计时，适合休闲对局</small></span>
+              <span class="switchCopy"><b>不限时</b><small>不倒数计时</small></span>
               <input type="checkbox" id="optUntimed" class="switchInput" />
             </label>
             <label class="switchRow startOpt" id="optAutoRow" for="optTimeoutAuto">
@@ -1893,7 +1921,7 @@ body.inHome .stage {
   <div class="overlay" id="rulesOverlay" hidden>
     <div class="panel modalCard rulesCard" role="document">
       <div class="panelHead">
-        <div><h2>游戏规则</h2><p class="sub">回合制规则说明</p></div>
+        <div><h2>游戏规则</h2><p class="sub">棋盘、行动、胜负与计时</p></div>
         <button type="button" class="iconBtn" id="rulesCloseX" aria-label="关闭规则">✕</button>
       </div>
       <div class="panelBody docBodyWrap">
@@ -2878,7 +2906,7 @@ function renderAuthCard(ov) {
     uiDom("div", { class: "panelHead" },
       uiDom("div", {},
         uiDom("h2", { text: "账号" }),
-        uiDom("p", { class: "sub", text: "登录后，回合制人机对战的胜利会自动计入排行榜" }),
+        uiDom("p", { class: "sub", text: "登录后，人机对战的胜利会自动计入排行榜" }),
       ),
       uiBtn("✕", "iconBtn", () => uiModal.closeById("auth", "close"), { class: "iconBtn", "aria-label": "关闭" }),
     ),
@@ -2972,7 +3000,20 @@ function uiReportAiResult({ gameId, difficulty, winner, humanSeat, plies }) {
         try { localStorage.setItem(AUTH_KEY, JSON.stringify(authCache)); } catch { /* ignore */ }
         emitAuthChange();
       }
-      if (!j.duplicate) {
+      const ov = document.getElementById("overlay");
+      const head = document.querySelector("#overlay .resultCard .panelHead");
+      const resultShown = ov && !ov.hidden && head;
+      if (resultShown) {
+        // 结果卡片内嵌持久徽章展示上榜结果，不再同时弹重复 Toast
+        let badge = document.getElementById("lbResultBadge");
+        if (!badge) {
+          badge = uiDom("div", { class: "lbResultBadge", id: "lbResultBadge" });
+          head.appendChild(badge);
+        }
+        badge.textContent = j.duplicate
+          ? `🏆 本局已记录 · 综合积分 ${j.user?.score ?? "—"}`
+          : `🏆 本局通关已计入排行榜 · 综合积分 ${j.user?.score ?? "—"} · 总榜第 ${j.rank ?? "—"} 名`;
+      } else if (!j.duplicate) {
         uiToast(`🏆 通关已计入排行榜！当前积分 ${j.user?.score ?? "—"} · 排名 #${j.rank ?? "—"}`);
       }
       if (!document.getElementById("lbPanel")?.hidden) uiLoadLeaderboard();
@@ -3009,6 +3050,7 @@ function uiSwitchHomeView(view) {
     turnBtn?.setAttribute("aria-pressed", "false");
     boardBtn?.setAttribute("aria-pressed", "true");
     document.body.classList.add("viewingLb");
+    // 已有缓存数据时切回榜单静默刷新，不再闪「正在加载」占位
     uiLoadLeaderboard();
   } else {
     lb.hidden = true;
@@ -3022,70 +3064,118 @@ function uiSwitchHomeView(view) {
 }
 
 let lbErrorMsg = "";
+let lbFetching = false;
 
 function uiLoadLeaderboard() {
   const listEl = document.getElementById("lbBody");
-  if (!listEl) return Promise.resolve();
+  if (!listEl || lbFetching) return Promise.resolve();
+  lbFetching = true;
   lbErrorMsg = "";
-  listEl.innerHTML = `<div class="lbLoading">正在加载排行榜…</div>`;
+  const refreshBtn = document.getElementById("lbRefreshBtn");
+  if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "刷新中…"; }
+
+  // 首次加载（无缓存数据）才显示加载占位；已有数据时静默更新，不闪空白
+  if (!lbData) {
+    listEl.innerHTML = `<div class="lbLoading">正在加载排行榜…</div>`;
+    renderLbMyCard();
+    ensureLbTabs();
+    syncLbTabsActive();
+  }
+
   return authRequest("/api/leaderboard", "GET")
     .then((j) => {
       lbData = j;
       renderLeaderboard();
     })
     .catch((e) => {
-      lbData = null;
-      lbErrorMsg = e?.message || "请确认通过在线站点访问";
-      renderLeaderboard();
+      if (lbData) {
+        // 有旧数据时保留旧榜单，仅提示刷新失败，不清空好数据
+        uiToast("排行榜刷新失败，暂显示上次数据：" + (e?.message || "网络异常"), true);
+      } else {
+        lbErrorMsg = e?.message || "请确认通过在线站点访问";
+        renderLeaderboard();
+      }
+    })
+    .finally(() => {
+      lbFetching = false;
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "刷新"; }
     });
 }
 
-function renderLeaderboard() {
-  const myEl = document.getElementById("lbMyCard");
+const TAB_DEFS = [["overall", "综合总榜"], ...UI_AI_LEVELS.map((lv) => [lv, UI_LEVEL_NAMES[lv]])];
+
+function ensureLbTabs() {
   const tabsEl = document.getElementById("lbTabs");
-  const bodyEl = document.getElementById("lbBody");
-  if (!bodyEl || !tabsEl) return;
-
-  // 顶部“我的成绩/登录提示”卡片
-  const st = loadStoredAuth();
-  if (myEl) {
-    uiClear(myEl);
-    if (st && st.name) {
-      myEl.classList.add("hasUser");
-      const myRow = lbData?.overall?.find((r) => r.name === st.name);
-      const rankIdx = lbData?.overall ? lbData.overall.indexOf(myRow) : -1;
-      myEl.append(
-        uiDom("span", { class: "lbMyTitle", text: `当前账号：${st.name}` }),
-        uiDom("span", { class: "lbMyStats", text: !lbData
-          ? "已登录 · 联网后可同步你的排行数据"
-          : myRow
-            ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
-            : "暂未上榜 —— 去回合制「人机对战」赢一局即可登榜！" }),
-      );
-    } else {
-      myEl.classList.remove("hasUser");
-      myEl.append(
-        uiDom("span", { class: "lbMyStats", text: "未登录账号 —— 登录后通关成绩才会记录并排名" }),
-        uiBtn("登录 / 注册", "primary sm", () => uiOpenAuthDialog({ mode: "login" })),
-      );
-    }
-  }
-
-  // 标签页：总榜 + 各难度分榜
+  if (!tabsEl || tabsEl.dataset.bound === "1") return;
+  tabsEl.dataset.bound = "1";
   uiClear(tabsEl);
-  const tabDefs = [["overall", "综合总榜"], ...UI_AI_LEVELS.map((lv) => [lv, UI_LEVEL_NAMES[lv]])];
-  for (const [id, label] of tabDefs) {
-    tabsEl.appendChild(uiBtn(label, "tabBtn", () => { lbTab = id; renderLeaderboard(); }, {
+  for (const [id, label] of TAB_DEFS) {
+    tabsEl.appendChild(uiBtn(label, "tabBtn", () => {
+      if (lbTab === id) return;
+      lbTab = id;
+      syncLbTabsActive();
+      renderLbBody();
+    }, {
       dataset: { lbTab: id },
+      role: "tab",
+      ariaSelected: lbTab === id ? "true" : "false",
       class: `btn tabBtn${lbTab === id ? " active" : ""}`,
     }));
   }
+}
 
-  // 表格内容
+function syncLbTabsActive() {
+  const tabsEl = document.getElementById("lbTabs");
+  if (!tabsEl) return;
+  tabsEl.querySelectorAll("[data-lb-tab]").forEach((b) => {
+    const on = b.dataset.lbTab === lbTab;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+    b.setAttribute("tabindex", on ? "0" : "-1");
+  });
+}
+
+function renderLbMyCard() {
+  const myEl = document.getElementById("lbMyCard");
+  if (!myEl) return;
+  uiClear(myEl);
+  const st = loadStoredAuth();
+  if (st && st.name) {
+    myEl.classList.add("hasUser");
+    const myRow = lbData?.overall?.find((r) => r.name === st.name);
+    const rankIdx = myRow && lbData?.overall ? lbData.overall.indexOf(myRow) : -1;
+    myEl.append(
+      uiDom("span", { class: "lbMyTitle", text: `当前账号：${st.name}` }),
+      uiDom("span", { class: "lbMyStats", text: !lbData
+        ? "已登录 · 联网后可同步你的排行数据"
+        : myRow
+          ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
+          : "暂未上榜 —— 去「人机对战」赢一局即可登榜！" }),
+    );
+  } else {
+    myEl.classList.remove("hasUser");
+    myEl.append(
+      uiDom("span", { class: "lbMyStats", text: "未登录账号 —— 登录后通关成绩才会记录并排名" }),
+      uiBtn("登录 / 注册", "ghost sm", () => uiOpenAuthDialog({ mode: "login" }), { class: "btn ghost sm" }),
+    );
+  }
+}
+
+function renderLeaderboard() {
+  renderLbMyCard();
+  ensureLbTabs();
+  syncLbTabsActive();
+  renderLbBody();
+}
+
+function renderLbBody() {
+  const bodyEl = document.getElementById("lbBody");
+  if (!bodyEl) return;
+  bodyEl.setAttribute("role", "tabpanel");
   uiClear(bodyEl);
   if (!lbData) {
     bodyEl.appendChild(uiDom("div", { class: "emptyState" },
-      uiDom("div", { class: "emptyIcon", text: "📡" }),
+      uiDom("div", { class: "emptyIcon", text: "🏆" }),
       uiDom("b", { text: lbErrorMsg ? "暂时无法加载排行榜" : "正在加载排行榜…" }),
       uiDom("p", { text: lbErrorMsg || "请稍候" }),
       lbErrorMsg ? uiBtn("重新加载", "ghost sm", () => uiLoadLeaderboard(), { id: "lbRetryBtn", class: "btn ghost sm", style: { marginTop: "10px" } }) : null,
@@ -3093,6 +3183,7 @@ function renderLeaderboard() {
     return;
   }
 
+  const st = loadStoredAuth();
   if (lbTab === "overall") {
     const rows = lbData.overall || [];
     if (!rows.length) {
@@ -3282,8 +3373,8 @@ function uiOpenSettings({ settings, onSave, liveApply = false, isOnline = false 
   const ov = document.getElementById("settingsOverlay");
   ov.className = "overlay settingsOverlay";
   const subText = liveApply
-    ? "保存后立即应用到本局，并保存为默认开局配置 · 主题立即生效"
-    : (isOnline ? "联机计时由服务器统一 · 此处配置保存为本地/人机默认开局偏好" : "作为默认开局配置，下次开局直接生效 · 主题立即生效");
+    ? "保存后应用到本局并作为默认配置"
+    : (isOnline ? "联机计时统一 · 保存为本地默认配置" : "保存为默认开局配置，主题立即生效");
   ov.innerHTML = `
     <div class="panel modalCard settingsCard" role="document">
       <div class="panelHead">
@@ -7081,7 +7172,25 @@ function buildBoard() {
 
 /* ---------------------------------------------------------------- 渲染 */
 
+function updateModeBadge() {
+  const b = document.getElementById("modeBadge");
+  if (!b) return;
+  const names = { easy: "简单", normal: "普通", hard: "困难", master: "大师", grandmaster: "宗师", grandmasterPlus: "宗师+", hell: "地狱", neural: "AI", experiment: "实验" };
+  b.textContent = S.mode === "online" ? "联机对战" : (S.mode === "local" ? "同屏双人" : ("人机 · " + (names[S.mode] || S.mode)));
+}
+
+function renderSetupPreviewBoard() {
+  if (S.mode === "online" || S.started) return;
+  S.preview = null;
+  S.gameOver = false;
+  S.state = createState(0, { cols: S.boardCols, rows: S.boardRows });
+  S.clocks = null;
+  buildBoard();
+  paint();
+}
+
 function paint() {
+  updateModeBadge();
   if (!boardBuilt) {
     metaEl.textContent = "";
     statusEl.textContent = "";
@@ -7754,6 +7863,7 @@ function showResult() {
   if (!st) return;
   reportAiClearIfNeeded(st);
   uiToastClear();
+  document.getElementById("lbResultBadge")?.remove();
   uiModal.closeAll("result");
   overlay.classList.remove("resultScreen");
   overlay.hidden = true;
@@ -7945,6 +8055,7 @@ function newGame(announce = false) {
   S.undoOverlayOpen = false;
   S.lastTs = performance.now();
   uiModal.closeAll("newGame");
+  document.getElementById("lbResultBadge")?.remove();
   overlay.hidden = true;
   undoOverlay.hidden = true;
   resultFull.hidden = true;
@@ -7991,6 +8102,8 @@ function startGame(mode) {
   undoOverlay.hidden = true;
   S.pendingMode = mode;
   S.mode = mode;
+  S.started = false;
+  S.gameOver = false;
   S.aiPerson = mode === "local" ? null : 1;
 
   S.untimed = mode === "online" ? false : !!S.settings.untimed;
@@ -8009,6 +8122,7 @@ function startGame(mode) {
   if (ud) ud.value = S.settings.undoLimit;
   startOpts.hidden = mode === "online";
   syncStartOptionUI();
+  if (!NO_DICE && mode !== "online") renderSetupPreviewBoard();
 
   const cancelBtnDice = document.getElementById("diceCancel");
   if (cancelBtnDice) cancelBtnDice.hidden = mode === "online";
@@ -9705,7 +9819,8 @@ function initSizePicker() {
       btn.hidden = true;
       btn.setAttribute("aria-hidden", "true");
     });
-    if (boardBuilt) uiFitBoard(viewState);
+    if (!diceOverlay.hidden && !S.started) renderSetupPreviewBoard();
+    else if (boardBuilt) uiFitBoard(viewState);
   };
   const selectPreset = (value) => {
     if (sizeBox?.classList.contains("isLocked")) return;

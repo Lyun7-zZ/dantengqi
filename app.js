@@ -322,7 +322,25 @@ function buildBoard() {
 
 /* ---------------------------------------------------------------- 渲染 */
 
+function updateModeBadge() {
+  const b = document.getElementById("modeBadge");
+  if (!b) return;
+  const names = { easy: "简单", normal: "普通", hard: "困难", master: "大师", grandmaster: "宗师", grandmasterPlus: "宗师+", hell: "地狱", neural: "AI", experiment: "实验" };
+  b.textContent = S.mode === "online" ? "联机对战" : (S.mode === "local" ? "同屏双人" : ("人机 · " + (names[S.mode] || S.mode)));
+}
+
+function renderSetupPreviewBoard() {
+  if (S.mode === "online" || S.started) return;
+  S.preview = null;
+  S.gameOver = false;
+  S.state = createState(0, { cols: S.boardCols, rows: S.boardRows });
+  S.clocks = null;
+  buildBoard();
+  paint();
+}
+
 function paint() {
+  updateModeBadge();
   if (!boardBuilt) {
     metaEl.textContent = "";
     statusEl.textContent = "";
@@ -995,6 +1013,7 @@ function showResult() {
   if (!st) return;
   reportAiClearIfNeeded(st);
   uiToastClear();
+  document.getElementById("lbResultBadge")?.remove();
   uiModal.closeAll("result");
   overlay.classList.remove("resultScreen");
   overlay.hidden = true;
@@ -1186,6 +1205,7 @@ function newGame(announce = false) {
   S.undoOverlayOpen = false;
   S.lastTs = performance.now();
   uiModal.closeAll("newGame");
+  document.getElementById("lbResultBadge")?.remove();
   overlay.hidden = true;
   undoOverlay.hidden = true;
   resultFull.hidden = true;
@@ -1232,6 +1252,8 @@ function startGame(mode) {
   undoOverlay.hidden = true;
   S.pendingMode = mode;
   S.mode = mode;
+  S.started = false;
+  S.gameOver = false;
   S.aiPerson = mode === "local" ? null : 1;
 
   S.untimed = mode === "online" ? false : !!S.settings.untimed;
@@ -1250,6 +1272,7 @@ function startGame(mode) {
   if (ud) ud.value = S.settings.undoLimit;
   startOpts.hidden = mode === "online";
   syncStartOptionUI();
+  if (!NO_DICE && mode !== "online") renderSetupPreviewBoard();
 
   const cancelBtnDice = document.getElementById("diceCancel");
   if (cancelBtnDice) cancelBtnDice.hidden = mode === "online";
@@ -2946,7 +2969,8 @@ function initSizePicker() {
       btn.hidden = true;
       btn.setAttribute("aria-hidden", "true");
     });
-    if (boardBuilt) uiFitBoard(viewState);
+    if (!diceOverlay.hidden && !S.started) renderSetupPreviewBoard();
+    else if (boardBuilt) uiFitBoard(viewState);
   };
   const selectPreset = (value) => {
     if (sizeBox?.classList.contains("isLocked")) return;

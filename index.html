@@ -25,7 +25,7 @@
     <header class="topbar" id="topbar">
       <div class="brandGroup">
         <div class="brand">蛋疼棋<span class="ver">v1.0</span></div>
-        <span class="modeBadge" id="modeBadge">回合制</span>
+        <span class="modeBadge" id="modeBadge">人机对战</span>
       </div>
       <div class="clocks" id="clocks" role="group" aria-label="双方计时">
         <div class="clock" id="clock0">
@@ -188,7 +188,7 @@
           <div class="panelHead">
             <div>
               <h2 id="lbTitle">排行榜</h2>
-              <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+              <p class="sub">各账号在不同 AI 难度下的通关次数排名</p>
             </div>
             <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
           </div>
@@ -301,7 +301,7 @@
           </div>
           <div class="switchGrid">
             <label class="switchRow startOpt" id="optUntimedRow" for="optUntimed">
-              <span class="switchCopy"><b>不限时</b><small>不计时，适合休闲对局</small></span>
+              <span class="switchCopy"><b>不限时</b><small>不倒数计时</small></span>
               <input type="checkbox" id="optUntimed" class="switchInput" />
             </label>
             <label class="switchRow startOpt" id="optAutoRow" for="optTimeoutAuto">
@@ -322,7 +322,7 @@
   <div class="overlay" id="rulesOverlay" hidden>
     <div class="panel modalCard rulesCard" role="document">
       <div class="panelHead">
-        <div><h2>游戏规则</h2><p class="sub">回合制规则说明</p></div>
+        <div><h2>游戏规则</h2><p class="sub">棋盘、行动、胜负与计时</p></div>
         <button type="button" class="iconBtn" id="rulesCloseX" aria-label="关闭规则">✕</button>
       </div>
       <div class="panelBody docBodyWrap">
