@@ -1553,7 +1553,7 @@ body.inHome .stage {
 
 /* Logo 尺寸与图案饱满度 */
 #homePanel .homeEmblem { width: 50px; height: 50px; border-radius: 14px; margin-bottom: 8px; }
-#homePanel .homeEmblem svg { width: 35px; height: 35px; }
+#homePanel .homeEmblem svg { width: 38px; height: 38px; }
 #homePanel .homeBrand { margin-bottom: 8px; }
 
 /* 顶部工具栏固定在由视口决定的恒定高度容器中，卡片紧贴顶栏下方 10px（不留大空隙也不跳动） */
