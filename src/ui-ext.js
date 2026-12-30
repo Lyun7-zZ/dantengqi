@@ -73,6 +73,7 @@ export function setPieceSkin(id) {
 }
 
 export function playSound(name, options = {}) {
+  if (document.documentElement.dataset.sound === "off") return false;
   const player = sounds.get(name);
   if (!player) return false;
   try { player(options); } catch { /* 声音失败不影响游戏 */ }
@@ -84,9 +85,39 @@ export function listSkins() {
   return { board: [...boardSkins.values()], piece: [...pieceSkins.values()] };
 }
 
+let audioCtx = null;
+function tone(freq, duration = 0.07, type = "sine", gain = 0.06, delay = 0) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + duration + 0.02);
+  } catch { /* 自动播放限制下静默忽略 */ }
+}
+
 export function installUIExtensions() {
   document.documentElement.dataset.boardSkin ||= "classic";
   document.documentElement.dataset.pieceSkin ||= "classic";
+  try {
+    const s = JSON.parse(localStorage.getItem("danteng.settings.v1") || "{}");
+    document.documentElement.dataset.sound = s.sound === false ? "off" : "on";
+  } catch { document.documentElement.dataset.sound = "on"; }
+  if (!sounds.has("move")) {
+    registerSound("move", () => tone(520, 0.055, "triangle", 0.055));
+    registerSound("wall", () => { tone(240, 0.07, "triangle", 0.07); tone(180, 0.06, "sine", 0.05, 0.02); });
+    registerSound("win", () => { tone(523, 0.11, "sine", 0.07, 0); tone(659, 0.11, "sine", 0.07, 0.09); tone(784, 0.18, "sine", 0.07, 0.18); });
+    registerSound("draw", () => { tone(440, 0.1, "sine", 0.06, 0); tone(440, 0.12, "sine", 0.06, 0.12); });
+  }
   const api = {
     version: "1.0",
     registerTheme,

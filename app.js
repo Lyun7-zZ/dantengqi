@@ -126,6 +126,8 @@ const bankEls = [el("bank0"), el("bank1")];
 
 const NO_DICE = new URLSearchParams(location.search).has("nodice") || window.__DSH_NODICE === true;
 
+const SETTINGS_KEY = "danteng.settings.v1";
+
 const S = {
   state: null,
   clocks: null,
@@ -482,13 +484,15 @@ function paintClocks() {
   if (!S.clocks || !S.state) return;
   const c = S.clocks;
   const turn = S.state.turn;
-  if (S.untimed) {
+  if (S.untimed && S.mode !== "online") {
     for (let p = 0; p < 2; p++) {
       const box = clockEls[p];
       clkEls[p].textContent = "∞";
       bankEls[p].textContent = "不限时";
       box.classList.toggle("active", p === turn && !S.gameOver);
       box.classList.toggle("p1", p === 1);
+      const cw = document.getElementById(`clockWho${p}`);
+      if (cw) cw.textContent = p === S.mySeat ? "你" : (S.aiSeat === p ? "电脑" : (p === 0 ? "左方" : "右方"));
       box.classList.remove("warn", "inbank");
     }
     return;
@@ -503,6 +507,8 @@ function paintClocks() {
     bankEls[p].textContent = `库 ${Math.ceil(c.banks[p])}`;
     box.classList.toggle("active", p === turn && !S.gameOver);
     box.classList.toggle("p1", p === 1);
+    const cw = document.getElementById(`clockWho${p}`);
+    if (cw) cw.textContent = S.mode === "online" ? (p === S.mySeat ? "你" : "对方") : (S.aiSeat !== null ? (p === S.aiSeat ? "电脑" : "你") : (p === 0 ? "左方" : "右方"));
     box.classList.toggle("warn", p === turn && mainSec <= 5 && !S.gameOver);
     box.classList.toggle("inbank", p === turn && c.inBank && !S.gameOver);
     box.classList.toggle("bankMode", p === turn && c.inBank && !S.gameOver);
@@ -1062,7 +1068,7 @@ function toast(msg, isError = false) {
   uiToast(msg, isError);
 }
 
-const SETTINGS_KEY = "danteng.settings.v1";
+
 
 function clamp(v, lo, hi) {
   const n = Number(v);
@@ -1074,6 +1080,9 @@ function loadSettings() {
     perMove: GAME_CONFIG.perMove,
     bank: GAME_CONFIG.bank,
     undoLimit: GAME_CONFIG.undoLimit,
+    untimed: false,
+    timeoutAutoMove: true,
+    sound: true,
   };
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
@@ -1081,6 +1090,9 @@ function loadSettings() {
       perMove: clamp(saved.perMove ?? base.perMove, 5, 120),
       bank: clamp(saved.bank ?? base.bank, 0, 900),
       undoLimit: clamp(saved.undoLimit ?? base.undoLimit, 0, 10),
+      untimed: !!saved.untimed,
+      timeoutAutoMove: saved.timeoutAutoMove !== false,
+      sound: saved.sound !== false,
     };
   } catch {
     return base;
@@ -1088,8 +1100,37 @@ function loadSettings() {
 }
 
 function paintHomeFine() {
-  const s = S.settings;
-  homeFine.textContent = `每步 ${s.perMove} 秒 · 时间库 ${s.bank} 秒 · 悔棋 ${s.undoLimit} 次`;
+  const st = S.settings;
+  homeFine.textContent = st.untimed
+    ? `不限时 · 悔棋 ${st.undoLimit} 次`
+    : `每步 ${st.perMove} 秒 · 时间库 ${st.bank} 秒 · 悔棋 ${st.undoLimit} 次 · ${st.timeoutAutoMove ? "超时代走" : "超时判负"}`;
+}
+
+function persistSettings() {
+  document.documentElement.dataset.sound = S.settings.sound === false ? "off" : "on";
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S.settings)); } catch { /* ignore */ }
+  paintHomeFine();
+}
+
+function applyStartOptions() {
+  if (S.mode === "online") return;
+  const mv = document.getElementById("startMoveTime");
+  const bk = document.getElementById("startBankTime");
+  const ud = document.getElementById("startUndoCount");
+  S.settings = {
+    perMove: mv ? clamp(mv.value, 5, 120) : S.settings.perMove,
+    bank: bk ? clamp(bk.value, 0, 900) : S.settings.bank,
+    undoLimit: ud ? clamp(ud.value, 0, 10) : S.settings.undoLimit,
+    untimed: !!optUntimed.checked,
+    timeoutAutoMove: !!optTimeoutAuto.checked,
+    sound: S.settings.sound !== false,
+  };
+  S.untimed = S.settings.untimed;
+  S.timeoutAutoMove = S.settings.timeoutAutoMove;
+  persistSettings();
+  const labels = document.querySelectorAll("#startOpts label");
+  labels.forEach((l) => l.classList.add("disabled"));
+  document.querySelectorAll("#startOpts input").forEach((i) => { i.disabled = true; });
 }
 
 /** 重新开始 / 再来一局：不再掷骰，固定“先手执左”，人机时电脑执右。 */
@@ -1135,9 +1176,14 @@ function newGame(announce = false) {
 
 /** 不限时与超时代走的联动。 */
 function syncStartOptionUI() {
+  if (S.mode === "online") return;
   const untimed = !!optUntimed.checked;
   optTimeoutAuto.disabled = untimed;
   optAutoRow.classList.toggle("disabled", untimed);
+  for (const id of ["startMoveTime", "startBankTime"]) {
+    const inp = document.getElementById(id);
+    if (inp) { inp.disabled = untimed; inp.closest("label")?.classList.toggle("disabled", untimed); }
+  }
 }
 
 /** 从主菜单开局。 */
@@ -1166,21 +1212,26 @@ function startGame(mode) {
   S.mode = mode;
   S.aiPerson = mode === "local" ? null : 1;
 
-  S.untimed = false;
-  S.timeoutAutoMove = true;
-  optUntimed.checked = false;
-  optTimeoutAuto.checked = true;
-  optUntimed.disabled = false;
-  optUntimed.closest("label")?.classList.remove("disabled");
-  optAutoRow.classList.remove("disabled");
-  syncStartOptionUI();
+  S.untimed = mode === "online" ? false : !!S.settings.untimed;
+  S.timeoutAutoMove = S.settings.timeoutAutoMove !== false;
+  optUntimed.checked = S.untimed;
+  optTimeoutAuto.checked = S.timeoutAutoMove;
+  document.querySelectorAll("#startOpts input").forEach((i) => { i.disabled = false; });
+  document.querySelectorAll("#startOpts label").forEach((l) => l.classList.remove("disabled"));
+  const mv = document.getElementById("startMoveTime");
+  const bk = document.getElementById("startBankTime");
+  const ud = document.getElementById("startUndoCount");
+  if (mv) mv.value = S.settings.perMove;
+  if (bk) bk.value = S.settings.bank;
+  if (ud) ud.value = S.settings.undoLimit;
   startOpts.hidden = mode === "online";
+  syncStartOptionUI();
 
   const cancelBtnDice = document.getElementById("diceCancel");
   if (cancelBtnDice) cancelBtnDice.hidden = mode === "online";
   diceNameEls[0].textContent = personNames()[0];
   diceNameEls[1].textContent = personNames()[1];
-  diceEls.forEach((d) => { d.textContent = "·"; d.classList.remove("win", "rolling"); });
+  diceEls.forEach((d) => { d.textContent = "?"; d.classList.add("placeholder"); d.classList.remove("win", "rolling"); });
 
   if (NO_DICE) {
     finishDice(0, 0, 0);
@@ -1213,10 +1264,8 @@ function renderChoices(items) {
 
 function beginDice() {
   if (diceOverlay.hidden) return;
-  optUntimed.disabled = true;
-  optTimeoutAuto.disabled = true;
-  optUntimed.closest("label")?.classList.add("disabled");
-  optAutoRow.classList.add("disabled");
+  applyStartOptions();
+  diceEls.forEach((d) => d.classList.remove("placeholder"));
   renderChoices([]);
   rollDice();
 }
@@ -1304,10 +1353,7 @@ function chooseSide(side) {
  * firstPerson: 先手的人。
  */
 function finishDice(side, sidePicker, firstPerson) {
-  if (S.mode !== "online") {
-    S.untimed = !!optUntimed.checked;
-    S.timeoutAutoMove = !!optTimeoutAuto.checked;
-  }
+  if (S.mode !== "online") applyStartOptions();
   const seatOfPerson = [0, 0];
   seatOfPerson[sidePicker] = side;
   seatOfPerson[1 - sidePicker] = 1 - side;
@@ -1486,14 +1532,34 @@ function closeRules() {
 }
 
 function openSettings() {
+  const liveApply = !!(S.started && !S.gameOver && S.mode !== "online");
   uiOpenSettings({
     settings: S.settings,
+    liveApply,
+    isOnline: S.mode === "online",
     onSave(next) {
+      const prev = S.settings;
       S.settings = next;
-      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S.settings)); } catch { /* ignore */ }
-      paintHomeFine();
+      persistSettings();
+      if (liveApply && S.clocks) {
+        const bankDiff = next.bank - prev.bank;
+        const undoDiff = next.undoLimit - prev.undoLimit;
+        S.clocks.perMove = next.perMove;
+        S.clocks.bank = next.bank;
+        S.clocks.banks = S.clocks.banks.map((b) => Math.max(0, b + bankDiff));
+        if (next.untimed) S.clocks.moveLeft = Math.max(S.clocks.moveLeft, 1);
+        S.undoLeft = S.undoLeft.map((u) => Math.max(0, Math.min(next.undoLimit, u + undoDiff)));
+        S.untimed = next.untimed;
+        S.timeoutAutoMove = next.timeoutAutoMove;
+        optUntimed.checked = next.untimed;
+        optTimeoutAuto.checked = next.timeoutAutoMove;
+        toast("设置已保存，并已应用到本局");
+      } else if (S.mode === "online") {
+        toast("已保存为本地默认配置（联机计时由服务器统一）");
+      } else {
+        toast("已保存为默认开局配置，开局直接生效");
+      }
       paint();
-      toast("设置已保存，下一局生效");
     },
   });
 }
@@ -1705,6 +1771,9 @@ window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.preventDefault(); exitReplay(); }
     else if (e.key === "ArrowLeft" && S.replay) { e.preventDefault(); stepReplay(-1); }
     else if (e.key === "ArrowRight" && S.replay) { e.preventDefault(); stepReplay(1); }
+    else if (e.key === " " || e.code === "Space") { e.preventDefault(); toggleReplayPlay(); }
+    else if (e.key === "Home") { e.preventDefault(); if (S.replay) { S.replay.idx = 0; renderReplay(); } }
+    else if (e.key === "End") { e.preventDefault(); if (S.replay) { S.replay.idx = S.replay.states.length - 1; renderReplay(); } }
     return;
   }
   if (uiModal.anyOpen()) return;
@@ -2042,6 +2111,7 @@ function renderServerSideChoice(priorityMode) {
 
 function startOnlineGame(snap, opts = {}) {
   S.mode = "online";
+  S.untimed = false;
   S.started = true;
   S.gameOver = false;
   S.aiThinking = false;
@@ -2124,12 +2194,19 @@ function endOnlineGame(msg) {
   setTimeout(showResult, 200);
 }
 
-function copyRoomLink() {
-  const code = NET.room || "";
-  navigator.clipboard?.writeText(code).then(
-    () => toast("房间码已复制"),
-    () => toast("复制失败，请手动输入", true),
-  );
+async function copyRoomLink() {
+  const code = NET.room || roomCodeEl.textContent || "";
+  if (!code || code === "------" || code.length !== 6) { toast("还没有可分享的房间码", true); return; }
+  const playMode = document.documentElement.dataset.play === "async" ? "async" : "turn";
+  const link = `${location.origin}${location.pathname}?play=${playMode}&room=${code}`;
+  try {
+    if (!navigator.clipboard) throw new Error("no-clipboard");
+    await navigator.clipboard.writeText(link);
+    toast("邀请链接已复制，发给好友即可加入");
+  } catch {
+    const manual = await uiPrompt("自动复制失败，请手动复制这条链接", link, { title: "邀请链接" });
+    if (manual) toast("链接已为你选中展示");
+  }
 }
 
 let dropTimer = null;
@@ -2888,6 +2965,20 @@ uiFitBoard(viewState);
 if (demo === "rules") openRules();
 if (demo === "settings") openSettings();
 if (demo === "home") goHome();
+
+const inviteCodeTurn = (() => {
+  const raw = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 6);
+  return raw.length === 6 ? raw : null;
+})();
+if (inviteCodeTurn && !demo) {
+  homeOverlay.hidden = true;
+  document.body.classList.remove("inHome");
+  document.body.classList.remove("inGame");
+  openNet();
+  netMain.hidden = true; netJoin.hidden = false; netRoom.hidden = true;
+  roomInput.value = inviteCodeTurn;
+  toast("已填入邀请房间码，点击「加入房间」即可");
+}
 
 const pendingStart = (() => { try { return sessionStorage.getItem("danteng.autostart"); } catch { return null; } })();
 if (pendingStart && !demo) {

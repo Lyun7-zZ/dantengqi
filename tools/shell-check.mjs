@@ -195,6 +195,17 @@ try {
     await ev("document.querySelectorAll('.glModal').forEach(m=>m.hidden=true); true");
     await sleep(80);
     check(`[${mode}] 全程未触发原生 window.confirm`, (await ev("window.__nativeConfirm")) === 0);
+
+    if (mode === "turn") {
+      // 验证设置跨页面刷新持久化（防 SETTINGS_KEY 暂时性死区导致静默回退默认值的旧 Bug）
+      await ev("localStorage.setItem('danteng.settings.v1', JSON.stringify({perMove:33,bank:240,undoLimit:5,untimed:true,timeoutAutoMove:false})); true");
+      await send("Page.reload");
+      for (let i = 0; i < 80; i++) { await sleep(150); if (await ev("!!window.__danteng").catch(() => false)) break; }
+      check("[turn] 设置跨刷新持久化保留（不丢回默认值）",
+        (await ev("window.__danteng.settings.perMove===33 && window.__danteng.settings.bank===240 && window.__danteng.settings.untimed===true && window.__danteng.settings.timeoutAutoMove===false")) === true,
+        await ev("JSON.stringify(window.__danteng.settings)"));
+      await ev("localStorage.removeItem('danteng.settings.v1'); true");
+    }
   }
 } catch (e) {
   check("执行过程无异常", false, e.message);

@@ -125,22 +125,39 @@ export function uiPrompt(message, defaultValue = "", { title = "请输入", okTe
 
 let settingsCtx = null;
 
-export function uiOpenSettings({ settings, onSave }) {
+export function uiOpenSettings({ settings, onSave, liveApply = false, isOnline = false }) {
   uiModal.init();
   const ov = document.getElementById("settingsOverlay");
   ov.className = "overlay settingsOverlay";
+  const subText = liveApply
+    ? "保存后立即应用到本局，并保存为默认开局配置 · 主题立即生效"
+    : (isOnline ? "联机计时由服务器统一 · 此处配置保存为本地/人机默认开局偏好" : "作为默认开局配置，下次开局直接生效 · 主题立即生效");
   ov.innerHTML = `
     <div class="panel modalCard settingsCard" role="document">
       <div class="panelHead">
-        <div><h2>设置</h2><p class="sub">计时与悔棋在下一局生效 · 主题立即生效</p></div>
+        <div><h2>设置</h2><p class="sub">${subText}</p></div>
         <button type="button" class="iconBtn" id="settingsCloseX" aria-label="关闭设置">✕</button>
       </div>
       <div class="panelBody">
-        <div class="sectionLabel">对局规则偏好</div>
+        <div class="sectionLabel">计时与悔棋</div>
         <div class="formGrid">
           <label class="fieldRow" for="setMove"><span>每步时间（秒）<small>5 – 120 秒</small></span><input type="number" id="setMove" min="5" max="120" step="5" /></label>
           <label class="fieldRow" for="setBank"><span>时间库（秒）<small>0 – 900 秒</small></span><input type="number" id="setBank" min="0" max="900" step="30" /></label>
           <label class="fieldRow" for="setUndo"><span>悔棋次数<small>0 – 10 次</small></span><input type="number" id="setUndo" min="0" max="10" step="1" /></label>
+        </div>
+        <div class="switchGrid">
+          <label class="switchRow" for="setUntimed">
+            <span class="switchCopy"><b>不限时</b><small>不计时，适合休闲对局</small></span>
+            <input type="checkbox" id="setUntimed" class="switchInput" />
+          </label>
+          <label class="switchRow" id="setAutoRow" for="setTimeoutAuto">
+            <span class="switchCopy"><b>超时代走</b><small>关闭则超时判负</small></span>
+            <input type="checkbox" id="setTimeoutAuto" class="switchInput" />
+          </label>
+          <label class="switchRow" for="setSound">
+            <span class="switchCopy"><b>对局音效</b><small>落子与结算提示音</small></span>
+            <input type="checkbox" id="setSound" class="switchInput" />
+          </label>
         </div>
         <div class="sectionLabel">界面主题</div>
         <div class="themePicker" id="themePicker" role="group" aria-label="界面主题"></div>
@@ -158,6 +175,18 @@ export function uiOpenSettings({ settings, onSave }) {
   ov.querySelector("#setMove").value = settings.perMove;
   ov.querySelector("#setBank").value = settings.bank;
   ov.querySelector("#setUndo").value = settings.undoLimit;
+  const uEl = ov.querySelector("#setUntimed");
+  const tEl = ov.querySelector("#setTimeoutAuto");
+  uEl.checked = !!settings.untimed;
+  tEl.checked = settings.timeoutAutoMove !== false;
+  ov.querySelector("#setSound").checked = settings.sound !== false;
+  const syncToggle = () => {
+    tEl.disabled = uEl.checked;
+    ov.querySelector("#setAutoRow").classList.toggle("disabled", uEl.checked);
+  };
+  uEl.addEventListener("change", syncToggle);
+  syncToggle();
+
   settingsCtx = { onSave, clamp };
   initThemePicker();
 
@@ -171,6 +200,9 @@ export function uiOpenSettings({ settings, onSave }) {
         perMove: ctx.clamp(ov.querySelector("#setMove").value, 5, 120),
         bank: ctx.clamp(ov.querySelector("#setBank").value, 0, 900),
         undoLimit: ctx.clamp(ov.querySelector("#setUndo").value, 0, 10),
+        untimed: uEl.checked,
+        timeoutAutoMove: tEl.checked,
+        sound: ov.querySelector("#setSound").checked,
       };
       if (ctx.onSave) ctx.onSave(next);
     }
@@ -459,3 +491,4 @@ export function uiFitBoard(getState) {
   wrap.style.setProperty("--board-h", `${Math.floor(h)}px`);
   wrap.style.setProperty("--h", `${Math.floor(h)}px`);
 }
+

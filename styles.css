@@ -1317,3 +1317,73 @@ body.inHome .stage {
   background-size: auto, 44px 44px, 44px 44px;
   background-position: center, center, center;
 }
+
+
+/* 开关与开局参数直配（2026-12-30 设置体验优化） */
+.switchGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.switchRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel-2); cursor: pointer; user-select: none; min-height: 58px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.switchRow:hover { border-color: color-mix(in srgb, var(--p0) 40%, var(--line)); }
+.switchRow.disabled { opacity: 0.55; }
+.switchCopy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.switchCopy b { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.switchCopy small { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.switchInput {
+  appearance: none; -webkit-appearance: none;
+  width: 42px; height: 24px; border-radius: 999px; flex: none; margin: 0;
+  background: var(--input-bg);
+  border: 1.5px solid color-mix(in srgb, var(--muted) 55%, var(--line)); position: relative; cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+.switchInput::after {
+  content: ""; position: absolute; left: 2px; top: 2px;
+  width: 18px; height: 18px; border-radius: 50%; background: #f4f7fa;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: left 0.16s;
+}
+.switchInput:checked { background: var(--p0); border-color: var(--p0); }
+.switchInput:checked::after { left: 20px; background: var(--p0-ink); }
+.switchInput:disabled { opacity: 0.45; cursor: default; }
+.switchInput:focus-visible { outline: 2px solid var(--p0); outline-offset: 2px; }
+
+.startOpts { background: transparent; border: 0; padding: 0; }
+.startOpts .switchRow { margin: 0; }
+.quickSetupGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 8px; }
+.quickField {
+  display: flex; flex-direction: column; gap: 5px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2);
+}
+.quickField span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.quickField input { width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--input-bg); color: var(--text); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quickField input:focus { outline: none; border-color: var(--p0); }
+.quickField.disabled { opacity: 0.5; }
+.quickField input:disabled { cursor: not-allowed; }
+
+.fieldRow input::-webkit-outer-spin-button,
+.fieldRow input::-webkit-inner-spin-button,
+.quickField input::-webkit-outer-spin-button,
+.quickField input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.fieldRow input, .quickField input { -moz-appearance: textfield; appearance: textfield; }
+
+.diceFooterRow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.diceFooterRow .panelFoot { padding: 0; margin: 0; border: 0; background: transparent; }
+.diceFooterRow .panelFoot .btn { min-width: 128px; min-height: 42px; }
+.diceCancelRow { margin: 0; }
+.diceCancelRow .btn { min-height: 42px; padding: 8px 18px; }
+.dice.placeholder { opacity: 0.42; font-size: 26px; }
+
+@media (max-width: 480px) {
+  .switchGrid, .quickSetupGrid { grid-template-columns: 1fr 1fr; }
+  .quickSetupGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .quickField { padding: 7px 7px; }
+  .quickField span { font-size: 11px; }
+  .quickField input { padding: 4px 6px; font-size: 14px; }
+}
+
+.clockWho { font-size: 10px; color: var(--muted); line-height: 1.1; font-weight: 600; }
+.clock.active .clockWho { color: var(--text); }
+.switchGrid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.startOpts .switchGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

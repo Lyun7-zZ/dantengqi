@@ -88,6 +88,7 @@ function choose(next) {
   try { sessionStorage.removeItem("danteng.autostart"); } catch { /* ignore */ }
   const url = new URL(location.href);
   url.searchParams.set("play", next);
+  url.searchParams.delete("room");
   location.assign(url.href);
 }
 

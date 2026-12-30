@@ -32,11 +32,11 @@
       <div class="clocks" id="clocks" role="group" aria-label="双方计时">
         <div class="clock" id="clock0">
           <i class="dot dot-p0" aria-hidden="true"></i>
-          <div class="clockText"><b class="clockMain" id="clk0">30</b><span class="clockBank" id="bank0">库 300</span></div>
+          <div class="clockText"><span class="clockWho" id="clockWho0">左方</span><b class="clockMain" id="clk0">30</b><span class="clockBank" id="bank0">库 300</span></div>
         </div>
         <div class="clock" id="clock1">
           <i class="dot dot-p1" aria-hidden="true"></i>
-          <div class="clockText"><b class="clockMain" id="clk1">30</b><span class="clockBank" id="bank1">库 300</span></div>
+          <div class="clockText"><span class="clockWho" id="clockWho1">右方</span><b class="clockMain" id="clk1">30</b><span class="clockBank" id="bank1">库 300</span></div>
         </div>
       </div>
       <div class="topActions">
@@ -257,28 +257,37 @@
       <div class="panelBody">
         <div class="diceRow">
           <div class="diceWrap">
-            <div class="dice" id="dice0">·</div>
+            <div class="dice placeholder" id="dice0">?</div>
             <span class="diceName" id="diceName0">玩家 1</span>
           </div>
           <div class="diceVs">VS</div>
           <div class="diceWrap">
-            <div class="dice" id="dice1">·</div>
+            <div class="dice placeholder" id="dice1">?</div>
             <span class="diceName" id="diceName1">玩家 2</span>
           </div>
         </div>
         <p id="diceDesc" class="diceDesc" aria-live="polite">准备掷骰…</p>
         <div class="startOpts" id="startOpts">
-          <label class="startOpt">
-            <input type="checkbox" id="optUntimed" />
-            <span>不限时<small>本地 / 人机对局不倒数计时</small></span>
-          </label>
-          <label class="startOpt" id="optAutoRow">
-            <input type="checkbox" id="optTimeoutAuto" checked />
-            <span>超时代走<small>关闭后超时直接判负</small></span>
-          </label>
+          <div class="quickSetupGrid">
+            <label class="quickField" for="startMoveTime"><span>每步秒数</span><input type="number" id="startMoveTime" min="5" max="120" step="5" value="30" /></label>
+            <label class="quickField" for="startBankTime"><span>时间库秒</span><input type="number" id="startBankTime" min="0" max="900" step="30" value="300" /></label>
+            <label class="quickField" for="startUndoCount"><span>悔棋次数</span><input type="number" id="startUndoCount" min="0" max="10" step="1" value="3" /></label>
+          </div>
+          <div class="switchGrid">
+            <label class="switchRow startOpt" id="optUntimedRow" for="optUntimed">
+              <span class="switchCopy"><b>不限时</b><small>本地 / 人机对局不倒数计时</small></span>
+              <input type="checkbox" id="optUntimed" class="switchInput" />
+            </label>
+            <label class="switchRow startOpt" id="optAutoRow" for="optTimeoutAuto">
+              <span class="switchCopy"><b>超时代走</b><small>关闭后超时直接判负</small></span>
+              <input type="checkbox" id="optTimeoutAuto" class="switchInput" checked />
+            </label>
+          </div>
         </div>
-        <div class="panelFoot diceChoices" id="diceChoices" hidden></div>
-        <div class="diceCancelRow"><button class="btn ghost" id="diceCancel" type="button">取消开局</button></div>
+        <div class="diceFooterRow">
+          <div class="diceCancelRow"><button class="btn ghost" id="diceCancel" type="button">取消开局</button></div>
+          <div class="panelFoot diceChoices" id="diceChoices" hidden></div>
+        </div>
       </div>
     </div>
   </div>
