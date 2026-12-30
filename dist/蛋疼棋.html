@@ -1316,6 +1316,22 @@ html[data-play="async"] .slot.reject .bar { background: var(--danger); animation
   .clocks { justify-self: center; }
 }
 
+
+/* 非游戏主菜单阶段：不展示实时棋盘与计时，使用纯 CSS 氛围背景 */
+body.inHome .clocks,
+body.inHome .meta,
+body.inHome #homeBtn,
+body.inHome .turnBar { visibility: hidden; }
+body.inHome #boardWrap { opacity: 0; pointer-events: none; }
+body.inHome .stage {
+  background-image:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--p0) 11%, transparent) 0%, transparent 58%),
+    linear-gradient(color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  background-position: center, center, center;
+}
+
 </style>
 </head>
 <body>
@@ -2830,6 +2846,7 @@ function uiFitBoard(getState) {
   const stage = document.getElementById("stage") || document.querySelector(".stage");
   const wrap = document.getElementById("boardWrap");
   if (!stage || !wrap) return;
+  if (!document.getElementById("cells")?.children.length) return;
   const st = getState ? getState() : null;
   const cols = Number(st?.cols || wrap.style.getPropertyValue("--cols") || getComputedStyle(wrap).getPropertyValue("--cols")) || 18;
   const rows = Number(st?.rows || wrap.style.getPropertyValue("--rows") || getComputedStyle(wrap).getPropertyValue("--rows")) || 18;
@@ -6134,6 +6151,7 @@ const colLabelEls = new Map(); // 列标签（只用于越线提示）
 const pieceEls = [];
 let ghostEl = null;
 let exitBadge = null;
+let boardBuilt = false;
 
 const slotKey = (kind, c, r) => (kind === "top" ? `t:${c}` : `${kind}:${c}:${r}`);
 const cellKey = (c, r) => `${c},${r}`;
@@ -6144,7 +6162,22 @@ function viewState() {
   return S.replay ? S.replay.states[S.replay.idx] : S.state;
 }
 
+function clearBoardDom() {
+  boardBuilt = false;
+  cellsEl.innerHTML = "";
+  wallsEl.innerHTML = "";
+  colLabelsEl.innerHTML = "";
+  rowLabelsEl.innerHTML = "";
+  piecesEl.innerHTML = "";
+  pieceEls.length = 0;
+  cellEls.clear();
+  slotEls.clear();
+  colLabelEls.clear();
+  boardEl.querySelector("#replayLayer")?.remove();
+}
+
 function buildBoard() {
+  boardBuilt = true;
   const boardCols = viewState()?.cols ?? S.boardCols ?? 18;
   const boardRows = viewState()?.rows ?? S.boardRows ?? 18;
   boardWrap.style.setProperty("--cols", boardCols);
@@ -6273,6 +6306,12 @@ function buildBoard() {
 /* ---------------------------------------------------------------- 渲染 */
 
 function paint() {
+  if (!boardBuilt) {
+    metaEl.textContent = "";
+    statusEl.textContent = "";
+    thinkingEl.hidden = true;
+    return;
+  }
   const st = viewState();
 
   for (const [, d] of cellEls) d.classList.remove("move-target", "preview", "p1", "exit-cell");
@@ -7414,8 +7453,8 @@ function goHome() {
   overlay.hidden = true;
   resultFull.hidden = true;
   overlay.classList.remove("resultScreen");
+  clearBoardDom();
   showHomeBase();
-  if (S.state) { S.state = createState(0, { cols: S.boardCols, rows: S.boardRows }); buildBoard(); paint(); }
 }
 
 function openRules() {
@@ -8230,14 +8269,17 @@ function openSlots() {
 
 /* ---------------------------------------------------------------- 启动 */
 
-buildBoard();
-newGame();
+S.state = null;
+S.clocks = createClock({ perMove: S.settings.perMove, bank: S.settings.bank });
 
 // 调试：?demo=1 中盘；?demo=same 同格；?demo=win / ?demo=draw 看结算
 const demo = new URLSearchParams(location.search).get("demo");
 if (demo) {
+  buildBoard();
+  newGame();
   S.started = true;
   homeOverlay.hidden = true;
+  document.body.classList.remove('inHome');
   const st = createState(0);
   st.hWall[0 * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + 9] = 1;
   st.hWall[3 * ((S.state?.rows ?? S.boardRows ?? 18) - 1) + 6] = 1;
@@ -8692,8 +8734,11 @@ function exitReplay() {
   if (dock) dock.hidden = true;
   document.getElementById("replayLayer")?.remove();
 
-  if (S.state) {
+  if (S.state && S.started) {
     buildBoard();
+    paint();
+  } else {
+    clearBoardDom();
     paint();
   }
 
@@ -8751,8 +8796,8 @@ function initSizePicker() {
       btn.hidden = true;
       btn.setAttribute("aria-hidden", "true");
     });
-    if (rebuild && !S.started) newGame();
-    else uiFitBoard(viewState);
+    // 主菜单只更新配置，不加载棋盘；真正开局时才一次性按所选规格建盘
+    if (boardBuilt) uiFitBoard(viewState);
   };
   preset.addEventListener("change", () => {
     try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch { /* ignore */ }
@@ -9910,6 +9955,7 @@ const colLabelEls = new Map(); // 列标签（只用于越线提示）
 const pieceEls = [];
 let ghostEl = null;
 let exitBadge = null;
+let boardBuilt = false;
 const STEP_MS = 240;
 let motionUntil = 0;
 let motionHold = new Set();
@@ -9929,7 +9975,22 @@ function viewState() {
   return S.replay ? S.replay.states[S.replay.idx] : S.state;
 }
 
+function clearBoardDom() {
+  boardBuilt = false;
+  cellsEl.innerHTML = "";
+  wallsEl.innerHTML = "";
+  colLabelsEl.innerHTML = "";
+  rowLabelsEl.innerHTML = "";
+  piecesEl.innerHTML = "";
+  pieceEls.length = 0;
+  cellEls.clear();
+  slotEls.clear();
+  colLabelEls.clear();
+  boardEl.querySelector("#replayLayer")?.remove();
+}
+
 function buildBoard() {
+  boardBuilt = true;
   cellsEl.innerHTML = "";
   wallsEl.innerHTML = "";
   colLabelsEl.innerHTML = "";
@@ -10054,6 +10115,12 @@ function buildBoard() {
 }
 
 function paint(opts) {
+  if (!boardBuilt) {
+    metaEl.textContent = "";
+    statusEl.textContent = "";
+    thinkingEl.hidden = true;
+    return;
+  }
   const st = viewState();
   const seat = st ? activeSeat() : 0;
   const keepMotion = motionUntil > performance.now();
@@ -10767,6 +10834,7 @@ function newGame(announce = false) {
   S.state = createState(S.firstSeat);
   S.clocks = createClock({ perMove: S.settings.perMove, bank: S.settings.bank });
   S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
+  buildBoard();
   S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
   S.locked = [null, null];
   S.inputSeat = 0;
@@ -11134,6 +11202,7 @@ function goHome() {
   resultFull.hidden = true;
   overlay.classList.remove("resultScreen");
   uiModal.closeAll("home");
+  clearBoardDom();
   showHomeBase();
 }
 
@@ -11910,14 +11979,17 @@ function openSlots() {
 
 /* ---------------------------------------------------------------- 启动 */
 
-buildBoard();
-newGame();
+S.state = null;
+S.clocks = createClock({ perMove: S.settings.perMove, bank: S.settings.bank });
 
 // 调试：?demo=1 中盘；?demo=same 同格；?demo=win / ?demo=draw 看结算
 const demo = new URLSearchParams(location.search).get("demo");
 if (demo) {
+  buildBoard();
+  newGame();
   S.started = true;
   homeOverlay.hidden = true;
+  document.body.classList.remove('inHome');
   const st = createState(0);
   st.hWall[0 * (ROWS - 1) + 9] = 1;
   st.hWall[3 * (ROWS - 1) + 6] = 1;
@@ -12249,8 +12321,8 @@ function exitReplay() {
   if (bar) bar.hidden = true;
   const dock = document.getElementById("replayDock");
   if (dock) dock.hidden = true;
-  buildBoard();
-  paint();
+  if (S.state && S.started) { buildBoard(); paint(); }
+  else { clearBoardDom(); paint(); }
   if (rp.source === "result" && S.gameOver) showResult();
   else if (rp.source === "gameMenu" && S.started && !S.gameOver) openGameMenu();
   else if (rp.source === "library") openLibrary("games");
@@ -12296,7 +12368,7 @@ if (typeof ResizeObserver !== "undefined") {
     }).observe(stageEl);
   }
 }
-window.addEventListener("resize", () => uiFitBoard(viewState));
+window.addEventListener("resize", () => { if (boardBuilt) uiFitBoard(viewState); });
 uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
 uiFitBoard(viewState);
 

@@ -106,16 +106,18 @@ try {
     await ev("window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return false; }; true");
 
     check(`[${mode}] 一级菜单只含开始游戏与功能入口`, (await ev("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
+    check(`[${mode}] 未进入游戏时不加载棋盘 DOM`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0")) === true);
     await clickCss("#menuStart");
     check(`[${mode}] 点击开始游戏进入二级菜单`, (await ev("!document.getElementById('homeMain').hidden")) === true);
     if (mode === "turn") {
       // 验证规格卡片切换
       await clickCss('#presetCards [data-preset="12x12"]');
-      check("[turn] 预设卡片切换为 12×12", (await ev("window.__danteng.boardCols===12 && window.__danteng.boardRows===12")) === true);
+      check("[turn] 预设卡片切换为 12×12 且不提前建盘", (await ev("window.__danteng.boardCols===12 && window.__danteng.boardRows===12 && document.querySelectorAll('#board .cell').length===0")) === true);
     }
     await clickCss("#menuLocal");
     await sleep(300);
     check(`[${mode}] 二级菜单点击玩家对战进入对局`, (await ev("window.__danteng.started && document.getElementById('homeOverlay').hidden")) === true);
+    check(`[${mode}] 开局后才按所选规格创建棋盘`, (await ev("document.querySelectorAll('#board .cell').length === window.__danteng.state.cols * window.__danteng.state.rows")) === true);
 
     // 多视口几何检查：顶栏、棋盘、底栏都在视口内
     for (const [w, h] of [[375, 812], [768, 1024], [1440, 900]]) {

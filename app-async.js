@@ -157,6 +157,7 @@ const colLabelEls = new Map(); // 列标签（只用于越线提示）
 const pieceEls = [];
 let ghostEl = null;
 let exitBadge = null;
+let boardBuilt = false;
 const STEP_MS = 240;
 let motionUntil = 0;
 let motionHold = new Set();
@@ -176,7 +177,22 @@ function viewState() {
   return S.replay ? S.replay.states[S.replay.idx] : S.state;
 }
 
+function clearBoardDom() {
+  boardBuilt = false;
+  cellsEl.innerHTML = "";
+  wallsEl.innerHTML = "";
+  colLabelsEl.innerHTML = "";
+  rowLabelsEl.innerHTML = "";
+  piecesEl.innerHTML = "";
+  pieceEls.length = 0;
+  cellEls.clear();
+  slotEls.clear();
+  colLabelEls.clear();
+  boardEl.querySelector("#replayLayer")?.remove();
+}
+
 function buildBoard() {
+  boardBuilt = true;
   cellsEl.innerHTML = "";
   wallsEl.innerHTML = "";
   colLabelsEl.innerHTML = "";
@@ -301,6 +317,12 @@ function buildBoard() {
 }
 
 function paint(opts) {
+  if (!boardBuilt) {
+    metaEl.textContent = "";
+    statusEl.textContent = "";
+    thinkingEl.hidden = true;
+    return;
+  }
   const st = viewState();
   const seat = st ? activeSeat() : 0;
   const keepMotion = motionUntil > performance.now();
@@ -1014,6 +1036,7 @@ function newGame(announce = false) {
   S.state = createState(S.firstSeat);
   S.clocks = createClock({ perMove: S.settings.perMove, bank: S.settings.bank });
   S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
+  buildBoard();
   S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
   S.locked = [null, null];
   S.inputSeat = 0;
@@ -1381,6 +1404,7 @@ function goHome() {
   resultFull.hidden = true;
   overlay.classList.remove("resultScreen");
   uiModal.closeAll("home");
+  clearBoardDom();
   showHomeBase();
 }
 
@@ -2157,14 +2181,17 @@ function openSlots() {
 
 /* ---------------------------------------------------------------- 启动 */
 
-buildBoard();
-newGame();
+S.state = null;
+S.clocks = createClock({ perMove: S.settings.perMove, bank: S.settings.bank });
 
 // 调试：?demo=1 中盘；?demo=same 同格；?demo=win / ?demo=draw 看结算
 const demo = new URLSearchParams(location.search).get("demo");
 if (demo) {
+  buildBoard();
+  newGame();
   S.started = true;
   homeOverlay.hidden = true;
+  document.body.classList.remove('inHome');
   const st = createState(0);
   st.hWall[0 * (ROWS - 1) + 9] = 1;
   st.hWall[3 * (ROWS - 1) + 6] = 1;
@@ -2496,8 +2523,8 @@ function exitReplay() {
   if (bar) bar.hidden = true;
   const dock = document.getElementById("replayDock");
   if (dock) dock.hidden = true;
-  buildBoard();
-  paint();
+  if (S.state && S.started) { buildBoard(); paint(); }
+  else { clearBoardDom(); paint(); }
   if (rp.source === "result" && S.gameOver) showResult();
   else if (rp.source === "gameMenu" && S.started && !S.gameOver) openGameMenu();
   else if (rp.source === "library") openLibrary("games");
@@ -2543,7 +2570,7 @@ if (typeof ResizeObserver !== "undefined") {
     }).observe(stageEl);
   }
 }
-window.addEventListener("resize", () => uiFitBoard(viewState));
+window.addEventListener("resize", () => { if (boardBuilt) uiFitBoard(viewState); });
 uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
 uiFitBoard(viewState);
 

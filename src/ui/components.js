@@ -441,6 +441,7 @@ export function uiFitBoard(getState) {
   const stage = document.getElementById("stage") || document.querySelector(".stage");
   const wrap = document.getElementById("boardWrap");
   if (!stage || !wrap) return;
+  if (!document.getElementById("cells")?.children.length) return;
   const st = getState ? getState() : null;
   const cols = Number(st?.cols || wrap.style.getPropertyValue("--cols") || getComputedStyle(wrap).getPropertyValue("--cols")) || 18;
   const rows = Number(st?.rows || wrap.style.getPropertyValue("--rows") || getComputedStyle(wrap).getPropertyValue("--rows")) || 18;
