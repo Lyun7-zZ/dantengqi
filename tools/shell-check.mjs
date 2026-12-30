@@ -248,7 +248,44 @@ try {
       check("[turn] 设置跨刷新持久化保留（不丢回默认值）",
         (await ev("window.__danteng.settings.perMove===33 && window.__danteng.settings.bank===240 && window.__danteng.settings.untimed===true && window.__danteng.settings.timeoutAutoMove===false")) === true,
         await ev("JSON.stringify(window.__danteng.settings)"));
-      await ev("localStorage.removeItem('danteng.settings.v1'); true");
+      await ev("localStorage.removeItem('danteng.settings.v1'); localStorage.removeItem('danteng.boardPreset.v1'); true");
+
+      // 真实 Worker 后台计算端到端：困难档走子必须由 Worker 完成且不出现「AI 后台异常」提示
+      await ev(`(()=>{
+        window.__hardWkPosts = 0;
+        const orig = Worker.prototype.postMessage;
+        window.__restoreWkPost = () => { Worker.prototype.postMessage = orig; };
+        Worker.prototype.postMessage = function(m) { if (m && m.level === 'hard') window.__hardWkPosts++; return orig.call(this, m); };
+        return true;
+      })()`);
+      await clickCss("#menuStart");
+      await clickCss("#menuAI");
+      await clickCss('#homeAI [data-level="hard"]');
+      for (let i = 0; i < 40; i++) { await sleep(100); if (await ev("window.__danteng.started")) break; }
+      check(`[${mode}] 困难档开局就绪用于验证 Worker 后台计算`, (await ev("window.__danteng.started && window.__danteng.aiSeat !== null")) === true);
+      const moveOk = await ev(`(()=>{
+        const g = window.__danteng;
+        if (!g.state || g.aiSeat === null) return 'not-started';
+        const human = 1 - g.aiSeat;
+        if (g.state.turn !== human) return 'ai-first';
+        const p = g.state.players[human];
+        const cell = document.querySelector('.cell[data-c="' + p.c + '"][data-r="' + (p.r - 1) + '"]');
+        if (!cell) return 'no-cell';
+        cell.click();
+        document.getElementById('confirm').click();
+        return 'moved';
+      })()`);
+      if (moveOk === "moved") {
+        for (let i = 0; i < 50; i++) { await sleep(150); if ((await ev("window.__danteng.state?.plies || 0")) >= 2) break; }
+      }
+      const wkCheck = await ev(`(()=>({
+        posts: window.__hardWkPosts,
+        plies: window.__danteng.state?.plies || 0,
+        toastErr: document.getElementById('toast').textContent.includes('AI 后台异常'),
+      }))()`);
+      check(`[${mode}] 困难档 AI 通过 Worker 后台完成应手且不弹后台异常`,
+        wkCheck.posts >= 1 && (moveOk === "ai-first" || wkCheck.plies >= 2) && !wkCheck.toastErr, JSON.stringify(wkCheck) + " move=" + moveOk);
+      await ev("window.__restoreWkPost?.(); true");
     }
   }
 } catch (e) {

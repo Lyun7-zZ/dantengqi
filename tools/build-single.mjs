@@ -10,6 +10,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import vm from "node:vm";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const rd = (p) => readFile(join(root, p), "utf-8");
@@ -98,6 +99,8 @@ const common = await bundleBody([
 const turnBundle = await bundle(TURN, "__dantengTurn");
 const workerBody = await bundleBody(WORKER);
 const workerSource = `(function(){"use strict";\n${workerBody}\n})();`;
+// 构建期强制语法校验：多文件拼进同一 Worker 作用域若有 const/let 撞名，打包阶段直接报错拒绝产出
+new vm.Script(workerSource, { filename: "danteng-ai-worker.bundle.js" });
 
 // loader.js 顶层有 await import(...)，内联时改成直接调用
 let loader = stripModuleSyntax(await rd("loader.js"));
@@ -110,6 +113,9 @@ if (!loader.includes("__dantengTurn")) throw new Error("loader 的 import 没被
 const bundleCode = `(function () {\n"use strict";\n`
   + `Object.defineProperty(globalThis, "__DANTENG_WORKER_SRC__", { configurable: true, get() { return ${JSON.stringify(workerSource)}; } });\n`
   + `${common}\n\n${turnBundle}\n\n${loader}\n})();`;
+
+// 主页面内联脚本同样做构建期语法校验
+new vm.Script(bundleCode, { filename: "danteng-single.bundle.js" });
 
 let html = await rd("index.html");
 const css = await rd("styles.css");

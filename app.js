@@ -564,12 +564,14 @@ function ensureAIWorker() {
     }
     aiWorker.onmessage = (e) => {
       const d = e.data || {};
+      if (d.ok === false && d.error) console.warn("[AI Worker] 后台计算返回失败：", d.error);
       const resolve = aiPending.get(d.id);
       if (!resolve) return;
       aiPending.delete(d.id);
       resolve(d.ok ? d.action : null);
     };
-    aiWorker.onerror = () => {
+    aiWorker.onerror = (e) => {
+      console.error("[AI Worker] 后台线程异常，已切回本地计算：", e?.message || e, e?.lineno || "", e?.colno || "");
       aiWorker = false;
       for (const [, resolve] of aiPending) resolve(null);
       aiPending.clear();

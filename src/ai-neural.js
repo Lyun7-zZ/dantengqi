@@ -47,24 +47,24 @@ export const N_POSITIONS = N_HW;
 export const N_FLAT = 64 * N_ROWS * N_COLS + 4; // 7684
 export const WEIGHTS_FORMAT = "dantengqi-neural-v1";
 
-const MOVES = ["up", "down", "left", "right"];
-const V_BASE = 4;
-const V_COUNT = 9 * 12; // 108
-const H_BASE = V_BASE + V_COUNT; // 112
-const H_COUNT = 10 * 11; // 110
-const T_BASE = H_BASE + H_COUNT; // 222
-const T_COUNT = 10; // 222..231
+const NN_ACT_MOVES = ["up", "down", "left", "right"];
+const NN_ACT_V_BASE = 4;
+const NN_ACT_V_COUNT = 9 * 12; // 108
+const NN_ACT_H_BASE = NN_ACT_V_BASE + NN_ACT_V_COUNT; // 112
+const NN_ACT_H_COUNT = 10 * 11; // 110
+const NN_ACT_T_BASE = NN_ACT_H_BASE + NN_ACT_H_COUNT; // 222
+const NN_ACT_T_COUNT = 10; // 222..231
 
 /** 232 动作编码说明（与 tools/rl/actions.mjs 一致）。 */
 export const ACTION_ENCODING = Object.freeze({
   move: [0, 3],
-  vWall: [V_BASE, H_BASE - 1],
-  hWall: [H_BASE, T_BASE - 1],
-  topWall: [T_BASE, T_BASE + T_COUNT - 1],
+  vWall: [NN_ACT_V_BASE, NN_ACT_H_BASE - 1],
+  hWall: [NN_ACT_H_BASE, NN_ACT_T_BASE - 1],
+  topWall: [NN_ACT_T_BASE, NN_ACT_T_BASE + NN_ACT_T_COUNT - 1],
   note: "0-3 up/down/left/right; 4-111 vWall(c*12+r); 112-221 hWall(c*11+r); 222-231 topWall(c)",
 });
 
-const ACTION_SPACE = Object.freeze({ N_ACTIONS, MOVES, V_BASE, V_COUNT, H_BASE, H_COUNT, T_BASE, T_COUNT });
+const ACTION_SPACE = Object.freeze({ N_ACTIONS, MOVES: NN_ACT_MOVES, V_BASE: NN_ACT_V_BASE, V_COUNT: NN_ACT_V_COUNT, H_BASE: NN_ACT_H_BASE, H_COUNT: NN_ACT_H_COUNT, T_BASE: NN_ACT_T_BASE, T_COUNT: NN_ACT_T_COUNT });
 export { ACTION_SPACE };
 
 /** 推理/权重错误：code 便于调用方决定是否 fallback。 */
@@ -86,16 +86,16 @@ export function decodeAction(index) {
   if (!Number.isInteger(index) || index < 0 || index >= N_ACTIONS) {
     throw new NeuralInferenceError("bad-action-index", `非法动作索引: ${index}`);
   }
-  if (index < V_BASE) return { type: "move", dir: MOVES[index] };
-  if (index < H_BASE) {
-    const k = index - V_BASE;
+  if (index < NN_ACT_V_BASE) return { type: "move", dir: NN_ACT_MOVES[index] };
+  if (index < NN_ACT_H_BASE) {
+    const k = index - NN_ACT_V_BASE;
     return { type: "wall", kind: "v", c: Math.floor(k / 12), r: k % 12 };
   }
-  if (index < T_BASE) {
-    const k = index - H_BASE;
+  if (index < NN_ACT_T_BASE) {
+    const k = index - NN_ACT_H_BASE;
     return { type: "wall", kind: "h", c: Math.floor(k / 11), r: k % 11 };
   }
-  return { type: "wall", kind: "top", c: index - T_BASE, r: 0 };
+  return { type: "wall", kind: "top", c: index - NN_ACT_T_BASE, r: 0 };
 }
 
 export function encodeAction(action) {
@@ -103,13 +103,13 @@ export function encodeAction(action) {
     throw new NeuralInferenceError("bad-action", "动作必须是对象");
   }
   if (action.type === "move") {
-    const i = MOVES.indexOf(action.dir);
+    const i = NN_ACT_MOVES.indexOf(action.dir);
     if (i < 0) throw new NeuralInferenceError("bad-action", `非法方向: ${action.dir}`);
     return i;
   }
-  if (action.kind === "v") return V_BASE + action.c * 12 + action.r;
-  if (action.kind === "h") return H_BASE + action.c * 11 + action.r;
-  if (action.kind === "top") return T_BASE + action.c;
+  if (action.kind === "v") return NN_ACT_V_BASE + action.c * 12 + action.r;
+  if (action.kind === "h") return NN_ACT_H_BASE + action.c * 11 + action.r;
+  if (action.kind === "top") return NN_ACT_T_BASE + action.c;
   throw new NeuralInferenceError("bad-action", `非法墙动作: ${JSON.stringify(action)}`);
 }
 
