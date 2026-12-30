@@ -1391,25 +1391,44 @@ body.inHome .stage {
 
 
 /* 主菜单外壳与顶部标签（回合制 / 排行榜） */
-.homeStageWrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
-#homeOverlay { overflow-y: auto; }
-.homeTopBar { flex: none; display: flex; justify-content: center; width: min(420px, 94vw); }
-.homeTopBar .modeSwitch { width: 100%; margin: 0; background: var(--panel); box-shadow: var(--panel-shadow); }
-
-.accountBar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 9px 12px; margin: 10px 0 6px; border-radius: 12px;
-  background: var(--panel-2); border: 1px solid var(--line); min-height: 46px;
+#homeOverlay {
+  overflow: hidden;
+  padding: 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
 }
-.accountHint { font-size: 12px; color: var(--muted); line-height: 1.3; }
-.accountInfo { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.avatarDot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--p0) 15%, transparent); font-size: 15px; flex: none; }
-.accountText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.accountText b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.accountText small { font-size: 10.5px; color: var(--muted); }
-.accountBtns { display: flex; gap: 4px; flex: none; }
+.homeStageWrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%; max-height: 100%; min-height: 0; margin: auto 0; flex: 0 1 auto;
+}
+.homeTopBar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: min(480px, 94vw); margin: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--panel-shadow); padding: 5px;
+}
+.homeTopBar .modeSwitch {
+  flex: 0 0 auto; width: auto; margin: 0; padding: 0; background: var(--panel-2); border-color: transparent;
+  box-shadow: none; border-radius: 10px;
+}
+.homeTopBar .modeSwitch .btn { padding: 6px 16px; min-height: 32px; font-size: 13px; }
 
-/* 登录弹窗 */
+/* 顶部工具栏内的紧凑账号区 */
+.accountBar { display: flex; align-items: center; gap: 6px; min-width: 0; background: transparent; border: 0; padding: 0; margin: 0; }
+.accountHint { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.accountChip {
+  display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 230px;
+  padding: 4px 9px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--p0) 32%, var(--line));
+  background: color-mix(in srgb, var(--p0) 9%, transparent); color: var(--text); cursor: pointer; font: inherit;
+}
+.accountChip:hover { border-color: var(--p0); background: color-mix(in srgb, var(--p0) 14%, transparent); }
+.accountName { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 128px; }
+.accountName::before { content: "👤 "; font-size: 11px; }
+.accountScore { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.accountLogoutBtn { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+#accountBar:not(.loggedIn) #accountLoginBtn { min-height: 32px; font-size: 12.5px; padding: 4px 12px; white-space: nowrap; }
+
 .authCard { width: min(440px, 94vw); }
 .authSeg { margin: 0 0 14px; }
 .authSeg .btn { flex: 1; }
@@ -1467,6 +1486,52 @@ body.inHome .stage {
   .lbFootNote { padding: 8px 14px 12px; }
   .homeTopBar { width: 94vw; }
 }
+
+
+/* 主菜单卡片高度预算：预留顶部工具栏(44px) + 间距(10px) + 上下留白，绝不出现负 top 或双层滚动 */
+#homePanel.panel.home, #lbPanel.lbPanel {
+  max-height: calc(100dvh - 86px);
+  margin-top: 0;
+  margin-bottom: 0;
+}
+#homePanel.panel.home {
+  padding: 18px 22px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+}
+#homePanel .homeBrand { margin-bottom: 10px; }
+#homePanel .homeEmblem { width: 46px; height: 46px; border-radius: 13px; margin-bottom: 7px; }
+#homePanel .homeEmblem svg { width: 28px; height: 28px; }
+#homePanel .homeBrand h2 { font-size: 25px; }
+#homePanel .homeBrand .sub { margin-top: 4px; }
+#homePanel .homeReturnBtn { margin: 4px 0 10px; min-height: 38px; }
+#homePanel .menu { margin: 2px 0; }
+#homePanel .menuItem { padding-top: 9px; padding-bottom: 9px; }
+#homePanel .menuItem::before { top: 12px; }
+#homePanel .menuItem.heroItem { padding-top: 11px; padding-bottom: 11px; margin-bottom: 2px; }
+#homePanel .menuItem.heroItem::before { top: 15px; }
+#homePanel .presetSection { margin: 8px 0 6px; }
+#homePanel .presetCard { padding: 8px 6px 7px; }
+#homePanel .miniGrid { width: 26px; height: 26px; }
+#homePanel .homeFine { margin-top: 9px; }
+
+@media (max-width: 560px) {
+  .homeTopBar { width: 94vw; gap: 6px; }
+  .homeTopBar .modeSwitch .btn { padding: 6px 12px; font-size: 12.5px; }
+  .accountHint, .accountScore { display: none; }
+  .accountChip { padding: 3px 8px; max-width: 130px; }
+  .accountName { max-width: 84px; font-size: 12px; }
+  #accountBar:not(.loggedIn) #accountLoginBtn { padding: 4px 10px; font-size: 12px; }
+  #homePanel.panel.home { padding: 16px 16px 12px; }
+}
+@media (max-height: 740px) {
+  #homePanel .homeEmblem { display: none; }
+}
+
+#homePanel #homeAI .menuItem { padding-top: 7px; padding-bottom: 7px; }
+#homePanel #homeAI .menuItem::before { top: 10px; }
+.lbLoading { color: var(--muted); }
 
 </style>
 </head>
@@ -1549,6 +1614,7 @@ body.inHome .stage {
           <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">回合制</button>
           <button class="btn ghost" id="modeBoard" type="button" aria-pressed="false">排行榜</button>
         </div>
+        <div class="accountBar" id="accountBar"></div>
       </div>
 
       <div class="panel home" id="homePanel" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
@@ -1560,8 +1626,6 @@ body.inHome .stage {
         <h2 id="homeTitle">蛋疼棋</h2>
         <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
       </div>
-
-      <div class="accountBar" id="accountBar"></div>
 
       <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
 
@@ -2559,9 +2623,11 @@ let timer = null;
 function positionToast(el) {
   const home = document.getElementById("homeOverlay");
   if (home && !home.hidden) {
-    el.style.top = "14px";
+    el.style.top = "auto";
+    el.style.bottom = "14px";
     return;
   }
+  el.style.bottom = "auto";
   const topbar = document.getElementById("topbar");
   const bottom = topbar ? topbar.getBoundingClientRect().bottom : 0;
   el.style.top = `${Math.round(bottom + 8)}px`;
@@ -2781,35 +2847,32 @@ function renderAuthCard(ov) {
 function uiRenderAccountBar() {
   const bar = document.getElementById("accountBar");
   const st = loadStoredAuth();
-  if (bar) {
-    uiClear(bar);
-    if (st && st.name) {
-      bar.classList.add("loggedIn");
-      bar.append(
-        uiDom("div", { class: "accountInfo" },
-          uiDom("span", { class: "avatarDot", text: "👤" }),
-          uiDom("div", { class: "accountText" },
-            uiDom("b", { text: st.name }),
-            uiDom("small", { text: st.user ? `总通关 ${st.user.totalWins ?? 0} · 综合积分 ${st.user.score ?? 0}` : "已登录" }),
-          ),
-        ),
-        uiDom("div", { class: "accountBtns" },
-          uiBtn("我的排行", "ghost sm", () => uiSwitchHomeView("leaderboard"), { id: "accountLbBtn" }),
-          uiBtn("退出", "ghost sm dangerText", async () => {
-            try { if (!apiOfflineCheckSilent()) await authRequest("/api/auth/logout", "POST", {}, st.token); } catch { /* ignore */ }
-            saveAuth(null, null);
-            uiToast("已退出账号");
-            if (!document.getElementById("lbPanel")?.hidden) uiLoadLeaderboard();
-          }, { id: "accountLogoutBtn" }),
-        ),
-      );
-    } else {
-      bar.classList.remove("loggedIn");
-      bar.append(
-        uiDom("span", { class: "accountHint", text: "未登录 · 登录后通关会计入排行榜" }),
-        uiBtn("登录 / 注册", "primary sm", () => uiOpenAuthDialog({ mode: "login" }), { id: "accountLoginBtn" }),
-      );
-    }
+  if (!bar) return;
+  uiClear(bar);
+  if (st && st.name) {
+    bar.classList.add("loggedIn");
+    bar.append(
+      uiDom("button", {
+        class: "accountChip", type: "button", id: "accountLbBtn",
+        title: "查看我的排行榜与成绩",
+        onClick: () => uiSwitchHomeView("leaderboard"),
+      },
+        uiDom("span", { class: "accountName", text: st.name }),
+        uiDom("small", { class: "accountScore", text: st.user ? `积分 ${st.user.score ?? 0}` : "已登录" }),
+      ),
+      uiBtn("退出", "ghost sm", async () => {
+        try { if (!apiOfflineCheckSilent()) await authRequest("/api/auth/logout", "POST", {}, st.token); } catch { /* ignore */ }
+        saveAuth(null, null);
+        uiToast("已退出账号");
+        if (!document.getElementById("lbPanel")?.hidden) uiLoadLeaderboard();
+      }, { id: "accountLogoutBtn", class: "btn ghost sm accountLogoutBtn" }),
+    );
+  } else {
+    bar.classList.remove("loggedIn");
+    bar.append(
+      uiDom("span", { class: "accountHint", text: "未登录" }),
+      uiBtn("登录 / 注册", "primary sm", () => uiOpenAuthDialog({ mode: "login" }), { id: "accountLoginBtn" }),
+    );
   }
 }
 
@@ -2894,9 +2957,12 @@ function uiSwitchHomeView(view) {
   }
 }
 
+let lbErrorMsg = "";
+
 function uiLoadLeaderboard() {
   const listEl = document.getElementById("lbBody");
   if (!listEl) return Promise.resolve();
+  lbErrorMsg = "";
   listEl.innerHTML = `<div class="lbLoading">正在加载排行榜…</div>`;
   return authRequest("/api/leaderboard", "GET")
     .then((j) => {
@@ -2905,11 +2971,8 @@ function uiLoadLeaderboard() {
     })
     .catch((e) => {
       lbData = null;
-      listEl.innerHTML = "";
-      listEl.appendChild(uiDom("div", { class: "emptyState" },
-        uiDom("b", { text: "暂时无法加载排行榜" }),
-        uiDom("p", { text: e.message || "请确认通过在线站点访问" }),
-      ));
+      lbErrorMsg = e?.message || "请确认通过在线站点访问";
+      renderLeaderboard();
     });
 }
 
@@ -2929,9 +2992,11 @@ function renderLeaderboard() {
       const rankIdx = lbData?.overall ? lbData.overall.indexOf(myRow) : -1;
       myEl.append(
         uiDom("span", { class: "lbMyTitle", text: `当前账号：${st.name}` }),
-        uiDom("span", { class: "lbMyStats", text: myRow
-          ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
-          : "暂未上榜 —— 去回合制「人机对战」赢一局即可登榜！" }),
+        uiDom("span", { class: "lbMyStats", text: !lbData
+          ? "已登录 · 联网后可同步你的排行数据"
+          : myRow
+            ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
+            : "暂未上榜 —— 去回合制「人机对战」赢一局即可登榜！" }),
       );
     } else {
       myEl.classList.remove("hasUser");
@@ -2954,7 +3019,15 @@ function renderLeaderboard() {
 
   // 表格内容
   uiClear(bodyEl);
-  if (!lbData) return;
+  if (!lbData) {
+    bodyEl.appendChild(uiDom("div", { class: "emptyState" },
+      uiDom("div", { class: "emptyIcon", text: "📡" }),
+      uiDom("b", { text: lbErrorMsg ? "暂时无法加载排行榜" : "正在加载排行榜…" }),
+      uiDom("p", { text: lbErrorMsg || "请稍候" }),
+      lbErrorMsg ? uiBtn("重新加载", "ghost sm", () => uiLoadLeaderboard(), { id: "lbRetryBtn", class: "btn ghost sm", style: { marginTop: "10px" } }) : null,
+    ));
+    return;
+  }
 
   if (lbTab === "overall") {
     const rows = lbData.overall || [];
@@ -3465,6 +3538,8 @@ function uiSetHomeLevel(level, { labels = {}, showSize = true } = {}) {
   common.hidden = level !== "root";
   if (back) back.hidden = level === "root";
   if (sizeBox) sizeBox.hidden = !showSize || (level !== "root" && level !== "start");
+  const fine = document.getElementById("homeFine");
+  if (fine) fine.hidden = level !== "root";
   if (sub && labels[level]) sub.textContent = labels[level];
 }
 
@@ -9668,7 +9743,7 @@ uiSetHomeLevel("root", {
   showSize: true,
 });
 const aiSpan = document.querySelector("#menuAI span");
-if (aiSpan) aiSpan.textContent = "简单 / 普通 / 困难 / 大师 / 宗师 / 地狱";
+if (aiSpan) aiSpan.textContent = "简单到地狱 · 共 7 档难度可选";
 document.querySelectorAll("#homeAI [data-level]").forEach((btn) => {
   const show = ["easy", "normal", "hard", "master", "grandmaster", "grandmasterPlus", "hell"].includes(btn.dataset.level);
   btn.hidden = !show;

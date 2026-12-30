@@ -115,6 +115,19 @@ try {
     await clickCss("#modeTurn");
     check(`[${mode}] 切回回合制恢复主菜单`,
       (await ev("document.getElementById('lbPanel').hidden && !document.getElementById('homePanel').hidden")) === true);
+
+    // 矮屏笔记本（1280×720）下主菜单各层级完整显示、顶部标签不裁切、不出现面板内滚动
+    await vp(1280, 720);
+    for (const step of ["root", "start", "ai"]) {
+      if (step === "start") await clickCss("#menuStart");
+      if (step === "ai") await clickCss("#menuAI");
+      await sleep(80);
+      const fits = await ev(`(()=>{const t=document.querySelector('.homeTopBar').getBoundingClientRect();const p=document.getElementById('homePanel');const r=p.getBoundingClientRect();return t.top>=0 && r.bottom<=innerHeight && p.scrollHeight<=p.clientHeight+1;})()`);
+      check(`[${mode}] 1280×720 主菜单 ${step} 层级完整无裁切无内滚`, fits === true);
+    }
+    await clickCss("#homeLevelBack");
+    await clickCss("#homeLevelBack");
+    await vp(1440, 900);
     check(`[${mode}] 未进入游戏时不加载棋盘 DOM 且整个游戏外壳不参与渲染`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0 && getComputedStyle(document.querySelector('.app')).display === 'none'")) === true);
     check(`[${mode}] 主菜单不使用全屏毛玻璃滤镜`, (await ev("getComputedStyle(document.getElementById('homeOverlay')).backdropFilter === 'none'")) === true);
     check(`[${mode}] 未开局时没有常驻计时器在跑`, (await ev("window.__danteng.clockLoopRunning === false")) === true);

@@ -450,6 +450,8 @@ export function uiSetHomeLevel(level, { labels = {}, showSize = true } = {}) {
   common.hidden = level !== "root";
   if (back) back.hidden = level === "root";
   if (sizeBox) sizeBox.hidden = !showSize || (level !== "root" && level !== "start");
+  const fine = document.getElementById("homeFine");
+  if (fine) fine.hidden = level !== "root";
   if (sub && labels[level]) sub.textContent = labels[level];
 }
 

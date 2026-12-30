@@ -1370,25 +1370,44 @@ body.inHome .stage {
 
 
 /* 主菜单外壳与顶部标签（回合制 / 排行榜） */
-.homeStageWrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
-#homeOverlay { overflow-y: auto; }
-.homeTopBar { flex: none; display: flex; justify-content: center; width: min(420px, 94vw); }
-.homeTopBar .modeSwitch { width: 100%; margin: 0; background: var(--panel); box-shadow: var(--panel-shadow); }
-
-.accountBar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 9px 12px; margin: 10px 0 6px; border-radius: 12px;
-  background: var(--panel-2); border: 1px solid var(--line); min-height: 46px;
+#homeOverlay {
+  overflow: hidden;
+  padding: 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
 }
-.accountHint { font-size: 12px; color: var(--muted); line-height: 1.3; }
-.accountInfo { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.avatarDot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--p0) 15%, transparent); font-size: 15px; flex: none; }
-.accountText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.accountText b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.accountText small { font-size: 10.5px; color: var(--muted); }
-.accountBtns { display: flex; gap: 4px; flex: none; }
+.homeStageWrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%; max-height: 100%; min-height: 0; margin: auto 0; flex: 0 1 auto;
+}
+.homeTopBar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: min(480px, 94vw); margin: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--panel-shadow); padding: 5px;
+}
+.homeTopBar .modeSwitch {
+  flex: 0 0 auto; width: auto; margin: 0; padding: 0; background: var(--panel-2); border-color: transparent;
+  box-shadow: none; border-radius: 10px;
+}
+.homeTopBar .modeSwitch .btn { padding: 6px 16px; min-height: 32px; font-size: 13px; }
 
-/* 登录弹窗 */
+/* 顶部工具栏内的紧凑账号区 */
+.accountBar { display: flex; align-items: center; gap: 6px; min-width: 0; background: transparent; border: 0; padding: 0; margin: 0; }
+.accountHint { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.accountChip {
+  display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 230px;
+  padding: 4px 9px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--p0) 32%, var(--line));
+  background: color-mix(in srgb, var(--p0) 9%, transparent); color: var(--text); cursor: pointer; font: inherit;
+}
+.accountChip:hover { border-color: var(--p0); background: color-mix(in srgb, var(--p0) 14%, transparent); }
+.accountName { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 128px; }
+.accountName::before { content: "👤 "; font-size: 11px; }
+.accountScore { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.accountLogoutBtn { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+#accountBar:not(.loggedIn) #accountLoginBtn { min-height: 32px; font-size: 12.5px; padding: 4px 12px; white-space: nowrap; }
+
 .authCard { width: min(440px, 94vw); }
 .authSeg { margin: 0 0 14px; }
 .authSeg .btn { flex: 1; }
@@ -1446,3 +1465,49 @@ body.inHome .stage {
   .lbFootNote { padding: 8px 14px 12px; }
   .homeTopBar { width: 94vw; }
 }
+
+
+/* 主菜单卡片高度预算：预留顶部工具栏(44px) + 间距(10px) + 上下留白，绝不出现负 top 或双层滚动 */
+#homePanel.panel.home, #lbPanel.lbPanel {
+  max-height: calc(100dvh - 86px);
+  margin-top: 0;
+  margin-bottom: 0;
+}
+#homePanel.panel.home {
+  padding: 18px 22px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+}
+#homePanel .homeBrand { margin-bottom: 10px; }
+#homePanel .homeEmblem { width: 46px; height: 46px; border-radius: 13px; margin-bottom: 7px; }
+#homePanel .homeEmblem svg { width: 28px; height: 28px; }
+#homePanel .homeBrand h2 { font-size: 25px; }
+#homePanel .homeBrand .sub { margin-top: 4px; }
+#homePanel .homeReturnBtn { margin: 4px 0 10px; min-height: 38px; }
+#homePanel .menu { margin: 2px 0; }
+#homePanel .menuItem { padding-top: 9px; padding-bottom: 9px; }
+#homePanel .menuItem::before { top: 12px; }
+#homePanel .menuItem.heroItem { padding-top: 11px; padding-bottom: 11px; margin-bottom: 2px; }
+#homePanel .menuItem.heroItem::before { top: 15px; }
+#homePanel .presetSection { margin: 8px 0 6px; }
+#homePanel .presetCard { padding: 8px 6px 7px; }
+#homePanel .miniGrid { width: 26px; height: 26px; }
+#homePanel .homeFine { margin-top: 9px; }
+
+@media (max-width: 560px) {
+  .homeTopBar { width: 94vw; gap: 6px; }
+  .homeTopBar .modeSwitch .btn { padding: 6px 12px; font-size: 12.5px; }
+  .accountHint, .accountScore { display: none; }
+  .accountChip { padding: 3px 8px; max-width: 130px; }
+  .accountName { max-width: 84px; font-size: 12px; }
+  #accountBar:not(.loggedIn) #accountLoginBtn { padding: 4px 10px; font-size: 12px; }
+  #homePanel.panel.home { padding: 16px 16px 12px; }
+}
+@media (max-height: 740px) {
+  #homePanel .homeEmblem { display: none; }
+}
+
+#homePanel #homeAI .menuItem { padding-top: 7px; padding-bottom: 7px; }
+#homePanel #homeAI .menuItem::before { top: 10px; }
+.lbLoading { color: var(--muted); }

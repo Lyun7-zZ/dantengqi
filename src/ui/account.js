@@ -188,35 +188,32 @@ function renderAuthCard(ov) {
 export function uiRenderAccountBar() {
   const bar = document.getElementById("accountBar");
   const st = loadStoredAuth();
-  if (bar) {
-    uiClear(bar);
-    if (st && st.name) {
-      bar.classList.add("loggedIn");
-      bar.append(
-        uiDom("div", { class: "accountInfo" },
-          uiDom("span", { class: "avatarDot", text: "👤" }),
-          uiDom("div", { class: "accountText" },
-            uiDom("b", { text: st.name }),
-            uiDom("small", { text: st.user ? `总通关 ${st.user.totalWins ?? 0} · 综合积分 ${st.user.score ?? 0}` : "已登录" }),
-          ),
-        ),
-        uiDom("div", { class: "accountBtns" },
-          uiBtn("我的排行", "ghost sm", () => uiSwitchHomeView("leaderboard"), { id: "accountLbBtn" }),
-          uiBtn("退出", "ghost sm dangerText", async () => {
-            try { if (!apiOfflineCheckSilent()) await authRequest("/api/auth/logout", "POST", {}, st.token); } catch { /* ignore */ }
-            saveAuth(null, null);
-            uiToast("已退出账号");
-            if (!document.getElementById("lbPanel")?.hidden) uiLoadLeaderboard();
-          }, { id: "accountLogoutBtn" }),
-        ),
-      );
-    } else {
-      bar.classList.remove("loggedIn");
-      bar.append(
-        uiDom("span", { class: "accountHint", text: "未登录 · 登录后通关会计入排行榜" }),
-        uiBtn("登录 / 注册", "primary sm", () => uiOpenAuthDialog({ mode: "login" }), { id: "accountLoginBtn" }),
-      );
-    }
+  if (!bar) return;
+  uiClear(bar);
+  if (st && st.name) {
+    bar.classList.add("loggedIn");
+    bar.append(
+      uiDom("button", {
+        class: "accountChip", type: "button", id: "accountLbBtn",
+        title: "查看我的排行榜与成绩",
+        onClick: () => uiSwitchHomeView("leaderboard"),
+      },
+        uiDom("span", { class: "accountName", text: st.name }),
+        uiDom("small", { class: "accountScore", text: st.user ? `积分 ${st.user.score ?? 0}` : "已登录" }),
+      ),
+      uiBtn("退出", "ghost sm", async () => {
+        try { if (!apiOfflineCheckSilent()) await authRequest("/api/auth/logout", "POST", {}, st.token); } catch { /* ignore */ }
+        saveAuth(null, null);
+        uiToast("已退出账号");
+        if (!document.getElementById("lbPanel")?.hidden) uiLoadLeaderboard();
+      }, { id: "accountLogoutBtn", class: "btn ghost sm accountLogoutBtn" }),
+    );
+  } else {
+    bar.classList.remove("loggedIn");
+    bar.append(
+      uiDom("span", { class: "accountHint", text: "未登录" }),
+      uiBtn("登录 / 注册", "primary sm", () => uiOpenAuthDialog({ mode: "login" }), { id: "accountLoginBtn" }),
+    );
   }
 }
 
@@ -301,9 +298,12 @@ export function uiSwitchHomeView(view) {
   }
 }
 
+let lbErrorMsg = "";
+
 export function uiLoadLeaderboard() {
   const listEl = document.getElementById("lbBody");
   if (!listEl) return Promise.resolve();
+  lbErrorMsg = "";
   listEl.innerHTML = `<div class="lbLoading">正在加载排行榜…</div>`;
   return authRequest("/api/leaderboard", "GET")
     .then((j) => {
@@ -312,11 +312,8 @@ export function uiLoadLeaderboard() {
     })
     .catch((e) => {
       lbData = null;
-      listEl.innerHTML = "";
-      listEl.appendChild(uiDom("div", { class: "emptyState" },
-        uiDom("b", { text: "暂时无法加载排行榜" }),
-        uiDom("p", { text: e.message || "请确认通过在线站点访问" }),
-      ));
+      lbErrorMsg = e?.message || "请确认通过在线站点访问";
+      renderLeaderboard();
     });
 }
 
@@ -336,9 +333,11 @@ function renderLeaderboard() {
       const rankIdx = lbData?.overall ? lbData.overall.indexOf(myRow) : -1;
       myEl.append(
         uiDom("span", { class: "lbMyTitle", text: `当前账号：${st.name}` }),
-        uiDom("span", { class: "lbMyStats", text: myRow
-          ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
-          : "暂未上榜 —— 去回合制「人机对战」赢一局即可登榜！" }),
+        uiDom("span", { class: "lbMyStats", text: !lbData
+          ? "已登录 · 联网后可同步你的排行数据"
+          : myRow
+            ? `综合积分 ${myRow.score} · 总通关 ${myRow.totalWins} · 总榜第 ${rankIdx + 1} 名`
+            : "暂未上榜 —— 去回合制「人机对战」赢一局即可登榜！" }),
       );
     } else {
       myEl.classList.remove("hasUser");
@@ -361,7 +360,15 @@ function renderLeaderboard() {
 
   // 表格内容
   uiClear(bodyEl);
-  if (!lbData) return;
+  if (!lbData) {
+    bodyEl.appendChild(uiDom("div", { class: "emptyState" },
+      uiDom("div", { class: "emptyIcon", text: "📡" }),
+      uiDom("b", { text: lbErrorMsg ? "暂时无法加载排行榜" : "正在加载排行榜…" }),
+      uiDom("p", { text: lbErrorMsg || "请稍候" }),
+      lbErrorMsg ? uiBtn("重新加载", "ghost sm", () => uiLoadLeaderboard(), { id: "lbRetryBtn", class: "btn ghost sm", style: { marginTop: "10px" } }) : null,
+    ));
+    return;
+  }
 
   if (lbTab === "overall") {
     const rows = lbData.overall || [];

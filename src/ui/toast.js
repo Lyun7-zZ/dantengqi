@@ -7,9 +7,11 @@ let timer = null;
 function positionToast(el) {
   const home = document.getElementById("homeOverlay");
   if (home && !home.hidden) {
-    el.style.top = "14px";
+    el.style.top = "auto";
+    el.style.bottom = "14px";
     return;
   }
+  el.style.bottom = "auto";
   const topbar = document.getElementById("topbar");
   const bottom = topbar ? topbar.getBoundingClientRect().bottom : 0;
   el.style.top = `${Math.round(bottom + 8)}px`;

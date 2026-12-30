@@ -39,7 +39,7 @@ uiSetHomeLevel("root", {
   showSize: true,
 });
 const aiSpan = document.querySelector("#menuAI span");
-if (aiSpan) aiSpan.textContent = "简单 / 普通 / 困难 / 大师 / 宗师 / 地狱";
+if (aiSpan) aiSpan.textContent = "简单到地狱 · 共 7 档难度可选";
 document.querySelectorAll("#homeAI [data-level]").forEach((btn) => {
   const show = ["easy", "normal", "hard", "master", "grandmaster", "grandmasterPlus", "hell"].includes(btn.dataset.level);
   btn.hidden = !show;
