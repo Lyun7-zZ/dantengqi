@@ -949,7 +949,7 @@ body.replaying .topbar .btn { pointer-events: none; opacity: 0.4; }
   display: flex; align-items: center; gap: 10px; padding: 10px 12px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--start-opts-bg); cursor: pointer;
 }
-.startOpt input { width: 17px; height: 17px; accent-color: var(--p0); flex: none; }
+.startOpt input:not(.switchInput) { width: 17px; height: 17px; accent-color: var(--p0); flex: none; }
 .startOpt > span { display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 600; }
 .startOpt small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .startOpt.disabled { opacity: 0.5; }
@@ -1312,20 +1312,23 @@ body.inHome .stage {
 .switchCopy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .switchCopy b { font-size: 13.5px; font-weight: 700; color: var(--text); }
 .switchCopy small { font-size: 11px; color: var(--muted); line-height: 1.3; }
-.switchInput {
+.switchRow input.switchInput {
   appearance: none; -webkit-appearance: none;
-  width: 42px; height: 24px; border-radius: 999px; flex: none; margin: 0;
-  background: var(--input-bg);
-  border: 1.5px solid color-mix(in srgb, var(--muted) 55%, var(--line)); position: relative; cursor: pointer;
-  transition: background 0.16s, border-color 0.16s;
+  box-sizing: border-box; flex: 0 0 44px;
+  width: 44px; height: 26px; min-width: 44px; min-height: 26px;
+  padding: 0; margin: 0; border-radius: 999px; position: relative; cursor: pointer;
+  background: color-mix(in srgb, var(--muted) 22%, var(--input-bg));
+  border: 2px solid color-mix(in srgb, var(--muted) 58%, var(--line));
+  transition: background-color 0.16s, border-color 0.16s;
 }
-.switchInput::after {
+.switchRow input.switchInput::after {
   content: ""; position: absolute; left: 2px; top: 2px;
-  width: 18px; height: 18px; border-radius: 50%; background: #f4f7fa;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: left 0.16s;
+  width: 18px; height: 18px; margin: 0; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+  transition: transform 0.16s ease, background-color 0.16s;
 }
-.switchInput:checked { background: var(--p0); border-color: var(--p0); }
-.switchInput:checked::after { left: 20px; background: var(--p0-ink); }
+.switchRow input.switchInput:checked { background: var(--p0); border-color: var(--p0); }
+.switchRow input.switchInput:checked::after { transform: translateX(18px); background: var(--p0-ink, #ffffff); }
 .switchInput:disabled { opacity: 0.45; cursor: default; }
 .switchInput:focus-visible { outline: 2px solid var(--p0); outline-offset: 2px; }
 

@@ -167,6 +167,18 @@ try {
     await clickCss('[data-gm="settings"]');
     check(`[${mode}] 游戏菜单可打开设置且弹窗高于菜单`,
       (await ev("!document.getElementById('settingsOverlay').hidden && Number(document.getElementById('settingsOverlay').style.zIndex) > Number(document.getElementById('gameMenuOverlay').style.zIndex)")) === true);
+    check(`[${mode}] 开关滑块轨道尺寸与圆球位置正常（不被旧样式压扁/越界）`,
+      (await ev(`(()=>{
+        const okOne = (el, visible) => {
+          const r = visible ? el.getBoundingClientRect() : { width: parseFloat(getComputedStyle(el).width), height: parseFloat(getComputedStyle(el).height) };
+          const aft = getComputedStyle(el, '::after');
+          const tx = new DOMMatrixReadOnly(aft.transform || 'none').e;
+          const kw = parseFloat(aft.width) || 0;
+          const left = (parseFloat(aft.left) || 0) + 2 + tx;
+          return r.width >= 40 && r.height >= 22 && kw > 0 && left >= 0 && left + kw <= r.width + 0.5;
+        };
+        return okOne(document.getElementById('setUntimed'), true) && okOne(document.getElementById('optUntimed'), false);
+      })()`)) === true);
     await key("Escape");
     check(`[${mode}] Esc 关闭设置后自动回到游戏菜单`,
       (await ev("document.getElementById('settingsOverlay').hidden && !document.getElementById('gameMenuOverlay').hidden")) === true);

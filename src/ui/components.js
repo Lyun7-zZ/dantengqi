@@ -147,7 +147,7 @@ export function uiOpenSettings({ settings, onSave, liveApply = false, isOnline =
         </div>
         <div class="switchGrid">
           <label class="switchRow" for="setUntimed">
-            <span class="switchCopy"><b>不限时</b><small>不计时，适合休闲对局</small></span>
+            <span class="switchCopy"><b>不限时</b><small>不倒数计时</small></span>
             <input type="checkbox" id="setUntimed" class="switchInput" />
           </label>
           <label class="switchRow" id="setAutoRow" for="setTimeoutAuto">
