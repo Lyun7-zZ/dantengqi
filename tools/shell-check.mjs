@@ -106,7 +106,10 @@ try {
     await ev("window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return false; }; true");
 
     check(`[${mode}] 一级菜单只含开始游戏与功能入口`, (await ev("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
-    check(`[${mode}] 未进入游戏时不加载棋盘 DOM 且棋盘不可见`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0 && Number(getComputedStyle(document.getElementById('boardWrap')).opacity) === 0")) === true);
+    check(`[${mode}] 未进入游戏时不加载棋盘 DOM 且整个游戏外壳不参与渲染`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0 && getComputedStyle(document.querySelector('.app')).display === 'none'")) === true);
+    check(`[${mode}] 主菜单不使用全屏毛玻璃滤镜`, (await ev("getComputedStyle(document.getElementById('homeOverlay')).backdropFilter === 'none'")) === true);
+    check(`[${mode}] 未开局时没有常驻计时器在跑`, (await ev("window.__danteng.clockLoopRunning === false")) === true);
+    const hasLazyW = await ev(`(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'__DANTENG_WORKER_SRC__'); if(!d||typeof d.get!=='function') return false; window.__wHits=0; Object.defineProperty(globalThis,'__DANTENG_WORKER_SRC__',{configurable:true,get(){window.__wHits++;return d.get.call(this);}}); window.__restoreW=()=>Object.defineProperty(globalThis,'__DANTENG_WORKER_SRC__',d); return true;})()`);
     await clickCss("#menuStart");
     check(`[${mode}] 点击开始游戏进入二级菜单`, (await ev("!document.getElementById('homeMain').hidden")) === true);
     if (mode === "turn") {
@@ -117,7 +120,12 @@ try {
     await clickCss("#menuLocal");
     await sleep(300);
     check(`[${mode}] 二级菜单点击玩家对战进入对局`, (await ev("window.__danteng.started && document.getElementById('homeOverlay').hidden")) === true);
-    check(`[${mode}] 开局后才按所选规格创建棋盘`, (await ev("document.querySelectorAll('#board .cell').length === window.__danteng.state.cols * window.__danteng.state.rows")) === true);
+    check(`[${mode}] 开局后才按所选规格创建棋盘`, (await ev("document.querySelectorAll('#board .cell').length === window.__danteng.state.cols * window.__danteng.state.rows && getComputedStyle(document.querySelector('.app')).display === 'flex'")) === true);
+    if (hasLazyW) {
+      await sleep(120);
+      check(`[${mode}] AI 权重源码字符串在本地对局中保持惰性未加载`, (await ev("window.__wHits")) === 0);
+      await ev("window.__restoreW(); true");
+    }
 
     // 多视口几何检查：顶栏、棋盘、底栏都在视口内
     for (const [w, h] of [[375, 812], [768, 1024], [1440, 900]]) {

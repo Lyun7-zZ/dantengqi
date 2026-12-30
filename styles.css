@@ -843,9 +843,9 @@ html[data-play="async"] .slot.reject .bar { background: var(--danger); animation
 
 .homeOverlay {
   z-index: 500;
-  background: var(--overlay-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: radial-gradient(1100px 620px at 50% 12%, var(--bg-glow) 0%, transparent 62%), var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   pointer-events: auto;
 }
 
@@ -1304,9 +1304,10 @@ body.inHome .clocks,
 body.inHome .meta,
 body.inHome #homeBtn,
 body.inHome .turnBar { visibility: hidden; }
-body.inHome #boardWrap { opacity: 0; pointer-events: none; }
+body.inHome .app { display: none; }
+body.inHome #boardWrap { display: none; opacity: 0; pointer-events: none; }
 #boardWrap { opacity: 0; transition: none; }
-body.inGame #boardWrap { opacity: 1; }
+body.inGame #boardWrap { display: grid; opacity: 1; }
 body:not(.inGame) #boardWrap { opacity: 0; pointer-events: none; }
 body.inHome .stage {
   background-image:

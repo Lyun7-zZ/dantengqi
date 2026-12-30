@@ -1053,6 +1053,7 @@ function newGame(announce = false) {
   resultFull.hidden = true;
   boardWrap.hidden = false;
   disarmResign();
+  startClockLoop();
   paint();
   if (announce) toast("已重新开始");
 }
@@ -1395,6 +1396,7 @@ function returnToGameFromHome() {
 function goHome() {
   diceGen++;
   closeDrop();
+  stopClockLoop();
   clearTimeout(S.handshakeTimer);
   stopNet();
   S.started = false;
@@ -1638,18 +1640,26 @@ window.addEventListener("keydown", (e) => {
 });
 
 // 计时循环：100ms 一跳，用真实时间差推进，避免定时器漂移
-setInterval(() => {
-  const now = performance.now();
-  const dt = (now - S.lastTs) / 1000;
-  S.lastTs = now;
-  if (!S.state || !S.clocks || !S.started || S.gameOver || S.paused || S.replayMode || overlaysOpen() || document.hidden) return;
-  if (S.mode === "online") return;
-  if (S.locked[activeSeat()]) return;
-  if (dt <= 0) return;
-  const r = tickClock(S.clocks, activeSeat(), Math.min(dt, 0.5));
-  paintClocks();
-  if (r.timedOut) onTimeout();
-}, 100);
+let clockTimer = null;
+function startClockLoop() {
+  if (clockTimer) return;
+  S.lastTs = performance.now();
+  clockTimer = setInterval(() => {
+    const now = performance.now();
+    const dt = (now - S.lastTs) / 1000;
+    S.lastTs = now;
+    if (!S.state || !S.clocks || !S.started || S.gameOver || S.paused || S.replayMode || overlaysOpen() || document.hidden) return;
+    if (S.mode === "online") return;
+    if (S.locked[activeSeat()]) return;
+    if (dt <= 0) return;
+    const r = tickClock(S.clocks, activeSeat(), Math.min(dt, 0.5));
+    paintClocks();
+    if (r.timedOut) onTimeout();
+  }, 100);
+}
+function stopClockLoop() {
+  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+}
 
 
 /* ---------------------------------------------------------------- 联机（服务器） */
@@ -1952,6 +1962,7 @@ function startOnlineGame(snap) {
   S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
   S.preview = null;
   S.lastTs = performance.now();
+  startClockLoop();
   uiModal.closeAll("onlineStart");
   diceOverlay.hidden = true;
   netOverlay.hidden = true;
@@ -2311,6 +2322,7 @@ function resumeSlotAsync(slot) {
   S.paused = false;
   buildBoard();
   paint();
+  startClockLoop();
   ensureAILock();
   toast("已从存档继续");
 }
@@ -2336,6 +2348,7 @@ function loadPositionAsync(p) {
   S.paused = false;
   buildBoard();
   paint();
+  startClockLoop();
   ensureAILock();
   toast("已载入局面");
 }
@@ -2549,6 +2562,7 @@ window.__gl = {
   openLibrary,
 };
 window.__danteng = S;
+Object.defineProperty(S, 'clockLoopRunning', { get: () => clockTimer !== null, configurable: true });
 window.__ui = { cellEls, slotEls, pieceEls, showResult };
 
 document.getElementById("touchModes")?.addEventListener("click", (e) => {

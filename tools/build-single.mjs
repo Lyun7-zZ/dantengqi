@@ -122,7 +122,7 @@ loader = loader.replace(
 if (!loader.includes("__dantengTurn")) throw new Error("loader 的 import 没被替换");
 
 const bundleCode = `(function () {\n"use strict";\n`
-  + `globalThis.__DANTENG_WORKER_SRC__ = ${JSON.stringify(workerSource)};\n`
+  + `Object.defineProperty(globalThis, "__DANTENG_WORKER_SRC__", { configurable: true, get() { return ${JSON.stringify(workerSource)}; } });\n`
   + `${common}\n\n${turnBundle}\n\n${asyncBundle}\n\n${loader}\n})();`;
 
 let html = await rd("index.html");

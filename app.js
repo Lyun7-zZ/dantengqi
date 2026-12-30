@@ -1128,6 +1128,7 @@ function newGame(announce = false) {
   resultFull.hidden = true;
   boardWrap.hidden = false;
   disarmResign();
+  startClockLoop();
   paint();
   if (announce) toast("已重新开始");
 }
@@ -1460,6 +1461,7 @@ function returnToGameFromHome() {
 
 function goHome() {
   closeDrop();
+  stopClockLoop();
   S.homeReturnAvailable = false;
   clearTimeout(S.handshakeTimer);
   stopNet();
@@ -1711,18 +1713,26 @@ window.addEventListener("keydown", (e) => {
 });
 
 // 计时循环：100ms 一跳，用真实时间差推进，避免定时器漂移
-setInterval(() => {
-  const now = performance.now();
-  const dt = (now - S.lastTs) / 1000;
-  S.lastTs = now;
-  if (!S.state || !S.clocks || !S.started || S.gameOver || S.paused || overlaysOpen() || document.hidden) return;
-  if (S.untimed) return;
-  if (S.mode === "online" && (S.state.turn !== S.mySeat || !S.net)) return;
-  if (dt <= 0) return;
-  const r = tickClock(S.clocks, S.state.turn, Math.min(dt, 0.5));
-  paintClocks();
-  if (r.timedOut) onTimeout();
-}, 100);
+let clockTimer = null;
+function startClockLoop() {
+  if (clockTimer) return;
+  S.lastTs = performance.now();
+  clockTimer = setInterval(() => {
+    const now = performance.now();
+    const dt = (now - S.lastTs) / 1000;
+    S.lastTs = now;
+    if (!S.state || !S.clocks || !S.started || S.gameOver || S.paused || overlaysOpen() || document.hidden) return;
+    if (S.untimed) return;
+    if (S.mode === "online") return; // 联机由服务器时钟同步
+    if (dt <= 0) return;
+    const r = tickClock(S.clocks, S.state.turn, Math.min(dt, 0.5));
+    paintClocks();
+    if (r.timedOut) onTimeout();
+  }, 100);
+}
+function stopClockLoop() {
+  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+}
 
 
 /* ---------------------------------------------------------------- 联机（服务器） */
@@ -2051,6 +2061,7 @@ function startOnlineGame(snap, opts = {}) {
   S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
   S.preview = null;
   S.lastTs = performance.now();
+  startClockLoop();
   uiModal.closeAll("onlineStart");
   diceOverlay.hidden = true;
   netOverlay.hidden = true;
@@ -2263,6 +2274,7 @@ function resumeSlot(slot) {
   S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
   S.preview = null;
   S.lastTs = performance.now();
+  startClockLoop();
   uiModal.closeAll("resume");
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
@@ -2506,6 +2518,7 @@ function loadPosition(p) {
   S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
   S.recorder = createGameRecord({ mode: "local", seat: 0, firstPlayer: s.firstPlayer ?? 0, state: s,
     config: { mode: "local", loadedPosition: p.positionId }, source: "position" });
+  startClockLoop();
   uiModal.closeAll("position");
   homeOverlay.hidden = true;
   document.body.classList.remove("inHome");
@@ -2792,6 +2805,7 @@ installUIExtensions();
 
 window.__gl = { openReplay, loadPosition, openLibrary };
 window.__danteng = S;
+Object.defineProperty(S, 'clockLoopRunning', { get: () => clockTimer !== null, configurable: true });
 window.__ui = { cellEls, slotEls, pieceEls, showResult };
 
 /* ---------------------------------------------------------------- 棋盘尺寸三档 */
