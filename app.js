@@ -1148,6 +1148,8 @@ function applyStartOptions() {
   const labels = document.querySelectorAll("#startOpts label");
   labels.forEach((l) => l.classList.add("disabled"));
   document.querySelectorAll("#startOpts input").forEach((i) => { i.disabled = true; });
+  document.getElementById("bsSize")?.classList.add("isLocked");
+  document.querySelectorAll("#presetCards .presetCard").forEach((b) => { b.disabled = true; });
 }
 
 /** 重新开始 / 再来一局：不再掷骰，固定“先手执左”，人机时电脑执右。 */
@@ -1236,6 +1238,8 @@ function startGame(mode) {
   optTimeoutAuto.checked = S.timeoutAutoMove;
   document.querySelectorAll("#startOpts input").forEach((i) => { i.disabled = false; });
   document.querySelectorAll("#startOpts label").forEach((l) => l.classList.remove("disabled"));
+  document.getElementById("bsSize")?.classList.remove("isLocked");
+  document.querySelectorAll("#presetCards .presetCard").forEach((b) => { b.disabled = false; });
   const mv = document.getElementById("startMoveTime");
   const bk = document.getElementById("startBankTime");
   const ud = document.getElementById("startUndoCount");
@@ -1622,7 +1626,6 @@ undoNo.addEventListener("click", () => {
 
 el("menuStart").addEventListener("click", () => uiSetHomeLevel("start", { labels: homeLabels(), showSize: true }));
 el("menuStartBack").addEventListener("click", () => uiSetHomeLevel("root", { labels: homeLabels(), showSize: true }));
-el("homeLevelBack")?.addEventListener("click", () => { if (!stepHomeBack() && S.homeReturnAvailable) returnToGameFromHome(); });
 el("menuLocal").addEventListener("click", () => startGame("local"));
 el("menuAI").addEventListener("click", () => uiSetHomeLevel("ai", { labels: homeLabels(), showSize: false }));
 el("aiBack").addEventListener("click", () => uiSetHomeLevel("start", { labels: homeLabels(), showSize: true }));
@@ -1891,7 +1894,15 @@ function openNet() {
   netJoin.hidden = true;
   netRoom.hidden = true;
   roomInput.value = "";
-  uiModal.open(netOverlay, { id: "net", closable: true });
+  uiModal.open(netOverlay, {
+    id: "net",
+    closable: true,
+    onClose: () => {
+      // 从主菜单打开联机面板且尚未开局时，关闭/返回/Esc 自动回到主菜单，避免停留在空游戏背景
+      if (!S.started && !document.getElementById("homeOverlay")?.hidden) return;
+      if (!S.started) goHome();
+    },
+  });
 }
 
 function stopNet() {
@@ -2910,9 +2921,11 @@ const BOARD_PRESETS = Object.freeze({
 
 function initSizePicker() {
   const preset = document.getElementById("bsPreset");
+  const sizeBox = document.getElementById("bsSize");
   const cards = document.querySelectorAll("#presetCards .presetCard");
+  const netBtns = document.querySelectorAll(".netSizeBtn[data-net-preset]");
   if (!preset) return;
-  const apply = (rebuild = true) => {
+  const apply = () => {
     const opt = BOARD_PRESETS[preset.value];
     if (!opt) return;
     S.boardCols = opt.cols;
@@ -2922,29 +2935,43 @@ function initSizePicker() {
       c.classList.toggle("active", on);
       c.setAttribute("aria-pressed", String(on));
     });
+    netBtns.forEach((b) => {
+      const on = b.dataset.netPreset === preset.value;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
     document.querySelectorAll('[data-level="neural"], [data-level="experiment"]').forEach((btn) => {
       btn.hidden = true;
       btn.setAttribute("aria-hidden", "true");
     });
-    // 主菜单只更新配置，不加载棋盘；真正开局时才一次性按所选规格建盘
     if (boardBuilt) uiFitBoard(viewState);
   };
+  const selectPreset = (value) => {
+    if (sizeBox?.classList.contains("isLocked")) return;
+    if (!BOARD_PRESETS[value]) return;
+    preset.value = value;
+    try { localStorage.setItem("danteng.boardPreset.v1", value); } catch { /* ignore */ }
+    apply();
+  };
   preset.addEventListener("change", () => {
+    if (sizeBox?.classList.contains("isLocked")) return;
     try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch { /* ignore */ }
-    apply(true);
+    apply();
   });
   cards.forEach((card) => {
     card.addEventListener("click", () => {
-      preset.value = card.dataset.preset;
-      try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch { /* ignore */ }
-      apply(true);
+      if (card.disabled) return;
+      selectPreset(card.dataset.preset);
     });
+  });
+  netBtns.forEach((btn) => {
+    btn.addEventListener("click", () => selectPreset(btn.dataset.netPreset));
   });
   try {
     const saved = localStorage.getItem("danteng.boardPreset.v1");
     if (saved && BOARD_PRESETS[saved]) preset.value = saved;
   } catch { /* ignore */ }
-  apply(true);
+  apply();
 }
 initSizePicker();
 

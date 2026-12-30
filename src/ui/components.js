@@ -434,22 +434,18 @@ export function uiOpenLibrary({ tab = "games", hooks }) {
 
 /* ---------------------------------------------------------------- 主菜单层级 */
 
-export function uiSetHomeLevel(level, { labels = {}, showSize = true } = {}) {
+export function uiSetHomeLevel(level, { labels = {} } = {}) {
   const top = document.getElementById("homeTop");
   const main = document.getElementById("homeMain");
   const ai = document.getElementById("homeAI");
   const common = document.getElementById("homeCommon");
   const sub = document.getElementById("homeSub");
-  const back = document.getElementById("homeLevelBack");
-  const sizeBox = document.getElementById("bsSize");
 
   if (!top || !main || !ai || !common) return;
   top.hidden = level !== "root";
   main.hidden = level !== "start";
   ai.hidden = level !== "ai";
   common.hidden = level !== "root";
-  if (back) back.hidden = level === "root";
-  if (sizeBox) sizeBox.hidden = !showSize || (level !== "root" && level !== "start");
   const fine = document.getElementById("homeFine");
   if (fine) fine.hidden = level !== "root";
   if (sub && labels[level]) sub.textContent = labels[level];

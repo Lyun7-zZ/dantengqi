@@ -96,127 +96,107 @@
     <div class="homeStageWrap">
       <div class="homeTopBar">
         <div class="segControl modeSwitch" id="modeSwitch" role="group" aria-label="主视图切换">
-          <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">回合制</button>
+          <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">游戏</button>
           <button class="btn ghost" id="modeBoard" type="button" aria-pressed="false">排行榜</button>
         </div>
         <div class="accountBar" id="accountBar"></div>
       </div>
 
-      <div class="panel home" id="homePanel" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
-      <button type="button" class="homeLevelBack" id="homeLevelBack" hidden>← 返回</button>
-      <div class="homeBrand">
-        <div class="homeEmblem" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="34" height="34"><rect x="4" y="4" width="32" height="32" rx="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="14" cy="14" r="2.8" fill="currentColor"/><circle cx="26" cy="14" r="2.8" fill="currentColor"/><circle cx="20" cy="20" r="2.8" fill="currentColor"/><circle cx="14" cy="26" r="2.8" fill="currentColor"/><circle cx="26" cy="26" r="2.8" fill="currentColor"/></svg>
-        </div>
-        <h2 id="homeTitle">蛋疼棋</h2>
-        <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
-      </div>
-
-      <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
-
-      <div class="menu" id="homeTop">
-        <button class="menuItem heroItem" id="menuStart">
-          <b>开始游戏</b><span>玩家对战 / 人机对战 / 联机对战</span>
-        </button>
-      </div>
-
-      <div class="menu" id="homeMain" hidden>
-        <button class="menuItem" id="menuLocal">
-          <b>玩家对战</b><span>同屏双人 · 轮流行动</span>
-        </button>
-        <button class="menuItem" id="menuAI">
-          <b>人机对战</b><span>简单 / 普通 / 困难 / 大师 / 宗师 / 地狱</span>
-        </button>
-        <button class="menuItem" id="menuNet">
-          <b>联机对战</b><span>房间码 · 服务器联机</span>
-        </button>
-        <button class="menuItem back" id="menuStartBack" type="button">
-          <b>返回一级菜单</b>
-        </button>
-      </div>
-
-      <div class="menu" id="homeAI" hidden>
-        <button class="menuItem" data-level="easy">
-          <b>简单</b><span>偶尔随手，适合第一次玩</span>
-        </button>
-        <button class="menuItem" data-level="normal">
-          <b>普通</b><span>每一步都走最短路</span>
-        </button>
-        <button class="menuItem" data-level="hard">
-          <b>困难</b><span id="blurbHard">会预判你的应手</span>
-        </button>
-        <button class="menuItem" data-level="master">
-          <b>大师</b><span id="blurbMaster">六层搜索 + 锁路计划</span>
-        </button>
-        <button class="menuItem" data-level="grandmaster">
-          <b>宗师</b><span>计划会走 · 必经路保护 · 更深收官</span>
-        </button>
-        <button class="menuItem" data-level="grandmasterPlus">
-          <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
-        </button>
-        <button class="menuItem" data-level="neural" hidden>
-          <b>AI</b><span>ML 策略网络 + 3 秒搜索</span>
-        </button>
-        <button class="menuItem" data-level="hell">
-          <b>地狱</b><span>尽量用满每一步的思考时间</span>
-        </button>
-        <button class="menuItem" data-level="experiment" hidden>
-          <b>实验（实验中）</b><span>强化学习策略，仅供体验</span>
-        </button>
-        <button class="menuItem back" id="aiBack">
-          <b>返回</b>
-        </button>
-      </div>
-
-      <div class="presetSection" id="bsSize">
-        <div class="presetLabel">棋盘规格</div>
-        <div class="presetCards" id="presetCards" role="group" aria-label="棋盘规格">
-          <button type="button" class="presetCard" data-preset="8x8">
-            <span class="miniGrid g8" aria-hidden="true"></span><b>快速</b><small>8×8</small>
-          </button>
-          <button type="button" class="presetCard" data-preset="12x12">
-            <span class="miniGrid g12" aria-hidden="true"></span><b>休闲</b><small>12×12</small>
-          </button>
-          <button type="button" class="presetCard active" data-preset="18x18" aria-pressed="true">
-            <span class="miniGrid g18" aria-hidden="true"></span><b>标准</b><small>18×18</small>
-          </button>
-        </div>
-        <select id="bsPreset" class="srOnly" aria-label="棋盘尺寸">
-          <option value="8x8">快速 · 8×8</option>
-          <option value="12x12">休闲 · 12×12</option>
-          <option value="18x18" selected>标准 · 18×18</option>
-        </select>
-        <span id="bsWarn" role="status"></span>
-      </div>
-
-      <div class="menu menuCommon" id="homeCommon">
-        <button class="menuItem" id="menuRules">
-          <b>游戏规则</b><span>棋盘、行动、胜负与计时</span>
-        </button>
-        <button class="menuItem" id="menuSlots">
-          <b>棋谱与存档</b><span>已完对局 · 暂存续弈 · 收藏局面</span>
-        </button>
-        <button class="menuItem" id="menuSettings">
-          <b>设置</b><span>计时、悔棋与主题</span>
-        </button>
-      </div>
-
-      <p class="fine" id="homeFine">每步 30 秒 · 时间库 300 秒 · 悔棋 3 次</p>
-      </div>
-
-      <!-- 排行榜（原同时行动模式位置） -->
-      <div class="panel modalCard lbPanel" id="lbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
-        <div class="panelHead">
-          <div>
-            <h2 id="lbTitle">排行榜</h2>
-            <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+      <div class="homeBodyStage">
+        <div class="panel home" id="homePanel" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+        <div class="homeBrand">
+          <div class="homeEmblem" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true"><path d="M8 9.5h32" stroke="var(--p1)" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="16.8" r="5.3" fill="var(--p1)"/><path d="M12 24.5v14M12 31h14" stroke="var(--p0)" stroke-width="4.8" stroke-linecap="round"/><path d="M36 24v14" stroke="var(--p0)" stroke-width="4.8" stroke-linecap="round" opacity=".42"/><circle cx="25.5" cy="40" r="3.3" fill="var(--p0)" opacity=".9"/></svg>
           </div>
-          <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
+          <h2 id="homeTitle">蛋疼棋</h2>
+          <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
         </div>
-        <div class="lbMyCard" id="lbMyCard"></div>
-        <div class="tabBar lbTabs" id="lbTabs" role="tablist" aria-label="排行榜榜单"></div>
-        <div class="panelBody lbBody" id="lbBody"></div>
-        <div class="lbFootNote">排名规则：总榜按综合积分（简单1 / 普通2 / 困难4 / 大师8 / 宗师12 / 宗师+16 / 地狱24）；同分先比高难度（宗师/宗师+/地狱）胜场，再比总通关数，再比先达成者。平局与失败不计入通关。</div>
+
+        <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
+
+        <div class="menu" id="homeTop">
+          <button class="menuItem heroItem" id="menuStart">
+            <b>开始游戏</b><span>玩家对战 / 人机对战 / 联机对战</span>
+          </button>
+        </div>
+
+        <div class="menu" id="homeMain" hidden>
+          <button class="menuItem" id="menuLocal">
+            <b>玩家对战</b><span>同屏双人 · 轮流行动</span>
+          </button>
+          <button class="menuItem" id="menuAI">
+            <b>人机对战</b><span>简单到地狱 · 共 7 档难度可选</span>
+          </button>
+          <button class="menuItem" id="menuNet">
+            <b>联机对战</b><span>房间码 · 服务器联机</span>
+          </button>
+          <button class="menuItem back" id="menuStartBack" type="button">
+            <b>返回一级菜单</b>
+          </button>
+        </div>
+
+        <div class="menu" id="homeAI" hidden>
+          <button class="menuItem" data-level="easy">
+            <b>简单</b><span>偶尔随手，适合第一次玩</span>
+          </button>
+          <button class="menuItem" data-level="normal">
+            <b>普通</b><span>每一步都走最短路</span>
+          </button>
+          <button class="menuItem" data-level="hard">
+            <b>困难</b><span id="blurbHard">会预判你的应手</span>
+          </button>
+          <button class="menuItem" data-level="master">
+            <b>大师</b><span id="blurbMaster">六层搜索 + 锁路计划</span>
+          </button>
+          <button class="menuItem" data-level="grandmaster">
+            <b>宗师</b><span>计划会走 · 必经路保护 · 更深收官</span>
+          </button>
+          <button class="menuItem" data-level="grandmasterPlus">
+            <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
+          </button>
+          <button class="menuItem" data-level="neural" hidden>
+            <b>AI</b><span>ML 策略网络 + 3 秒搜索</span>
+          </button>
+          <button class="menuItem" data-level="hell">
+            <b>地狱</b><span>尽量用满每一步的思考时间</span>
+          </button>
+          <button class="menuItem" data-level="experiment" hidden>
+            <b>实验（实验中）</b><span>强化学习策略，仅供体验</span>
+          </button>
+          <button class="menuItem back" id="aiBack">
+            <b>返回</b>
+          </button>
+        </div>
+
+        <div class="menu menuCommon" id="homeCommon">
+          <button class="menuItem" id="menuRules">
+            <b>游戏规则</b><span>棋盘、行动、胜负与计时</span>
+          </button>
+          <button class="menuItem" id="menuSlots">
+            <b>棋谱与存档</b><span>已完对局 · 暂存续弈 · 收藏局面</span>
+          </button>
+          <button class="menuItem" id="menuSettings">
+            <b>设置</b><span>计时、悔棋与主题</span>
+          </button>
+        </div>
+
+        <p class="fine" id="homeFine">每步 30 秒 · 时间库 300 秒 · 悔棋 3 次</p>
+        </div>
+
+        <!-- 排行榜（原同时行动模式位置） -->
+        <div class="panel modalCard lbPanel" id="lbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+          <div class="panelHead">
+            <div>
+              <h2 id="lbTitle">排行榜</h2>
+              <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+            </div>
+            <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
+          </div>
+          <div class="lbMyCard" id="lbMyCard"></div>
+          <div class="tabBar lbTabs" id="lbTabs" role="tablist" aria-label="排行榜榜单"></div>
+          <div class="panelBody lbBody" id="lbBody"></div>
+          <div class="lbFootNote">排名规则：总榜按综合积分（简单1 / 普通2 / 困难4 / 大师8 / 宗师12 / 宗师+16 / 地狱24）；同分先比高难度（宗师/宗师+/地狱）胜场，再比总通关数，再比先达成者。平局与失败不计入通关。</div>
+        </div>
       </div>
     </div>
   </div>
@@ -230,6 +210,14 @@
       </div>
       <div class="panelBody">
         <div id="netMain">
+          <div class="netSizeRow" role="group" aria-label="联机房间棋盘规格">
+            <span class="netSizeLabel">房间棋盘</span>
+            <div class="netSizeBtns">
+              <button type="button" class="netSizeBtn" data-net-preset="8x8" aria-pressed="false">快速 8×8</button>
+              <button type="button" class="netSizeBtn" data-net-preset="12x12" aria-pressed="false">休闲 12×12</button>
+              <button type="button" class="netSizeBtn active" data-net-preset="18x18" aria-pressed="true">标准 18×18</button>
+            </div>
+          </div>
           <div class="menu">
             <button class="menuItem" id="netCreate">
               <b>创建房间</b><span>生成 6 位房间码，等对方加入</span>
@@ -286,6 +274,26 @@
         </div>
         <p id="diceDesc" class="diceDesc" aria-live="polite">准备掷骰…</p>
         <div class="startOpts" id="startOpts">
+          <div class="presetSection" id="bsSize">
+          <div class="presetLabel">棋盘规格</div>
+          <div class="presetCards" id="presetCards" role="group" aria-label="棋盘规格">
+          <button type="button" class="presetCard" data-preset="8x8">
+          <span class="miniGrid g8" aria-hidden="true"></span><b>快速</b><small>8×8</small>
+          </button>
+          <button type="button" class="presetCard" data-preset="12x12">
+          <span class="miniGrid g12" aria-hidden="true"></span><b>休闲</b><small>12×12</small>
+          </button>
+          <button type="button" class="presetCard active" data-preset="18x18" aria-pressed="true">
+          <span class="miniGrid g18" aria-hidden="true"></span><b>标准</b><small>18×18</small>
+          </button>
+          </div>
+          <select id="bsPreset" class="srOnly" aria-label="棋盘尺寸">
+          <option value="8x8">快速 · 8×8</option>
+          <option value="12x12">休闲 · 12×12</option>
+          <option value="18x18" selected>标准 · 18×18</option>
+          </select>
+          <span id="bsWarn" role="status"></span>
+          </div>
           <div class="quickSetupGrid">
             <label class="quickField" for="startMoveTime"><span>每步秒数</span><input type="number" id="startMoveTime" min="5" max="120" step="5" value="30" /></label>
             <label class="quickField" for="startBankTime"><span>时间库秒</span><input type="number" id="startBankTime" min="0" max="900" step="30" value="300" /></label>

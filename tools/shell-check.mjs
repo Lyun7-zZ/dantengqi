@@ -108,13 +108,18 @@ try {
     check(`[${mode}] 所有弹窗均为兄弟节点互不嵌套（防 HTML 少闭合标签）`,
       (await ev("![...document.querySelectorAll('.overlay')].some(o => o.querySelector('.overlay'))")) === true);
     check(`[${mode}] 异步按钮已移除并替换为排行榜标签`,
-      (await ev("!document.getElementById('modeAsync') && document.getElementById('modeBoard')?.textContent.trim() === '排行榜'")) === true);
+      (await ev("!document.getElementById('modeAsync') && document.getElementById('modeBoard')?.textContent.trim() === '排行榜' && document.getElementById('modeTurn')?.textContent.trim() === '游戏'")) === true);
+    const topBarY0 = await ev("Math.round(document.querySelector('.homeTopBar').getBoundingClientRect().top)");
     await clickCss("#modeBoard");
+    const topBarYLb = await ev("Math.round(document.querySelector('.homeTopBar').getBoundingClientRect().top)");
     check(`[${mode}] 排行榜标签打开排行榜面板`,
       (await ev("!document.getElementById('lbPanel').hidden && document.getElementById('homePanel').hidden")) === true);
     await clickCss("#modeTurn");
-    check(`[${mode}] 切回回合制恢复主菜单`,
+    const topBarYBack = await ev("Math.round(document.querySelector('.homeTopBar').getBoundingClientRect().top)");
+    check(`[${mode}] 切回游戏标签恢复主菜单`,
       (await ev("document.getElementById('lbPanel').hidden && !document.getElementById('homePanel').hidden")) === true);
+    check(`[${mode}] 切换游戏/排行榜时顶部横条位置固定不动`,
+      topBarY0 === topBarYLb && topBarY0 === topBarYBack, `y=${topBarY0}/${topBarYLb}/${topBarYBack}`);
 
     // 矮屏笔记本（1280×720）下主菜单各层级完整显示、顶部标签不裁切、不出现面板内滚动
     await vp(1280, 720);
@@ -125,8 +130,8 @@ try {
       const fits = await ev(`(()=>{const t=document.querySelector('.homeTopBar').getBoundingClientRect();const p=document.getElementById('homePanel');const r=p.getBoundingClientRect();return t.top>=0 && r.bottom<=innerHeight && p.scrollHeight<=p.clientHeight+1;})()`);
       check(`[${mode}] 1280×720 主菜单 ${step} 层级完整无裁切无内滚`, fits === true);
     }
-    await clickCss("#homeLevelBack");
-    await clickCss("#homeLevelBack");
+    await clickCss("#aiBack");
+    await clickCss("#menuStartBack");
     await vp(1440, 900);
     check(`[${mode}] 未进入游戏时不加载棋盘 DOM 且整个游戏外壳不参与渲染`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0 && getComputedStyle(document.querySelector('.app')).display === 'none'")) === true);
     check(`[${mode}] 主菜单不使用全屏毛玻璃滤镜`, (await ev("getComputedStyle(document.getElementById('homeOverlay')).backdropFilter === 'none'")) === true);
@@ -134,10 +139,15 @@ try {
     const hasLazyW = await ev(`(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'__DANTENG_WORKER_SRC__'); if(!d||typeof d.get!=='function') return false; window.__wHits=0; Object.defineProperty(globalThis,'__DANTENG_WORKER_SRC__',{configurable:true,get(){window.__wHits++;return d.get.call(this);}}); window.__restoreW=()=>Object.defineProperty(globalThis,'__DANTENG_WORKER_SRC__',d); return true;})()`);
     await clickCss("#menuStart");
     check(`[${mode}] 点击开始游戏进入二级菜单`, (await ev("!document.getElementById('homeMain').hidden")) === true);
+    check("[turn] 棋盘规格已移出主菜单并放入开局准备面板",
+      (await ev("document.getElementById('startOpts').contains(document.getElementById('bsSize')) && !document.getElementById('homePanel').contains(document.getElementById('bsSize'))")) === true);
+    check("[turn] 联机面板具备棋盘规格选择按钮（3 枚）",
+      (await ev("document.querySelectorAll('#netMain .netSizeBtn[data-net-preset]').length === 3")) === true);
+    check("[turn] 主菜单不再保留重复的左上角返回按钮",
+      (await ev("!document.getElementById('homeLevelBack')")) === true);
     if (mode === "turn") {
-      // 验证规格卡片切换
-      await clickCss('#presetCards [data-preset="12x12"]');
-      check("[turn] 预设卡片切换为 12×12 且不提前建盘", (await ev("window.__danteng.boardCols===12 && window.__danteng.boardRows===12 && document.querySelectorAll('#board .cell').length===0")) === true);
+      await ev("const p=document.getElementById('bsPreset'); p.value='12x12'; p.dispatchEvent(new Event('change')); true");
+      check("[turn] 规格切换为 12×12 且不提前建盘", (await ev("window.__danteng.boardCols===12 && window.__danteng.boardRows===12 && document.querySelectorAll('#board .cell').length===0")) === true);
     }
     await clickCss("#menuLocal");
     await sleep(300);

@@ -858,8 +858,6 @@ body.replaying .topbar .btn { pointer-events: none; opacity: 0.4; }
   max-height: 94dvh;
   display: block;
 }
-.homeLevelBack { position: absolute; left: 16px; top: 16px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; padding: 6px 8px; border-radius: 8px; z-index: 2; }
-.homeLevelBack:hover { background: var(--btn-bg); color: var(--text); }
 
 .homeBrand { text-align: center; margin-bottom: 14px; }
 .homeEmblem {
@@ -1536,6 +1534,61 @@ body.inHome .stage {
 #homePanel #homeAI .menuItem::before { top: 10px; }
 .lbLoading { color: var(--muted); }
 
+
+/* 固定顶部工具栏：homeStageWrap 高度恒定，切换下方卡片时顶栏纹丝不动 */
+#homeOverlay { padding: 14px 12px; justify-content: center; }
+.homeStageWrap {
+  height: min(880px, calc(100dvh - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: 0;
+  gap: 10px;
+}
+.homeBodyStage {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+#homePanel.panel.home, #lbPanel.lbPanel { max-height: 100%; margin: 0; }
+
+/* 开局准备页（掷骰选边）里的棋盘规格卡片：紧凑排列 */
+#diceOverlay .presetSection { margin: 0 0 10px; }
+#diceOverlay .presetLabel { font-size: 11px; margin-bottom: 6px; }
+#diceOverlay .presetCards { gap: 8px; }
+#diceOverlay .presetCard { padding: 6px 6px 6px; gap: 2px; border-radius: 10px; }
+#diceOverlay .miniGrid { width: 22px; height: 22px; margin-bottom: 1px; }
+#diceOverlay .presetCard b { font-size: 12.5px; }
+#diceOverlay .presetCard small { font-size: 10.5px; }
+.presetCard:disabled { cursor: not-allowed; opacity: 0.5; }
+#bsSize.isLocked .presetLabel::after { content: "（已锁定）"; margin-left: 6px; color: var(--muted); font-weight: 400; }
+
+/* 联机建房面板里的棋盘规格分段按钮 */
+.netSizeRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.netSizeLabel { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.netSizeBtns { display: inline-flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--line); }
+.netSizeBtn {
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  padding: 6px 11px; border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.netSizeBtn:hover { color: var(--text); }
+.netSizeBtn.active { background: var(--p0); color: var(--p0-ink); font-weight: 700; }
+
+
+/* Logo 尺寸与图案饱满度 */
+#homePanel .homeEmblem { width: 50px; height: 50px; border-radius: 14px; margin-bottom: 8px; }
+#homePanel .homeEmblem svg { width: 35px; height: 35px; }
+#homePanel .homeBrand { margin-bottom: 8px; }
+
+/* 顶部工具栏固定在由视口决定的恒定高度容器中，卡片紧贴顶栏下方 10px（不留大空隙也不跳动） */
+#homeOverlay { padding: 0 12px; justify-content: center; align-items: center; }
+.homeStageWrap { height: min(720px, calc(100dvh - 28px)); max-height: calc(100dvh - 28px); margin: 0; gap: 10px; }
+.homeBodyStage { align-items: flex-start; justify-content: center; }
+#homePanel #homeAI .menuItem { padding-top: 6px; padding-bottom: 6px; }
+#homePanel #homeAI .menuItem::before { top: 9px; }
+
+@media (max-height: 700px) {
+  #homePanel .homeEmblem { display: none; }
+  #homePanel .homeBrand { margin-bottom: 6px; }
+}
+
 </style>
 </head>
 <body class="inHome">
@@ -1614,127 +1667,107 @@ body.inHome .stage {
     <div class="homeStageWrap">
       <div class="homeTopBar">
         <div class="segControl modeSwitch" id="modeSwitch" role="group" aria-label="主视图切换">
-          <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">回合制</button>
+          <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">游戏</button>
           <button class="btn ghost" id="modeBoard" type="button" aria-pressed="false">排行榜</button>
         </div>
         <div class="accountBar" id="accountBar"></div>
       </div>
 
-      <div class="panel home" id="homePanel" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
-      <button type="button" class="homeLevelBack" id="homeLevelBack" hidden>← 返回</button>
-      <div class="homeBrand">
-        <div class="homeEmblem" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="34" height="34"><rect x="4" y="4" width="32" height="32" rx="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="14" cy="14" r="2.8" fill="currentColor"/><circle cx="26" cy="14" r="2.8" fill="currentColor"/><circle cx="20" cy="20" r="2.8" fill="currentColor"/><circle cx="14" cy="26" r="2.8" fill="currentColor"/><circle cx="26" cy="26" r="2.8" fill="currentColor"/></svg>
-        </div>
-        <h2 id="homeTitle">蛋疼棋</h2>
-        <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
-      </div>
-
-      <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
-
-      <div class="menu" id="homeTop">
-        <button class="menuItem heroItem" id="menuStart">
-          <b>开始游戏</b><span>玩家对战 / 人机对战 / 联机对战</span>
-        </button>
-      </div>
-
-      <div class="menu" id="homeMain" hidden>
-        <button class="menuItem" id="menuLocal">
-          <b>玩家对战</b><span>同屏双人 · 轮流行动</span>
-        </button>
-        <button class="menuItem" id="menuAI">
-          <b>人机对战</b><span>简单 / 普通 / 困难 / 大师 / 宗师 / 地狱</span>
-        </button>
-        <button class="menuItem" id="menuNet">
-          <b>联机对战</b><span>房间码 · 服务器联机</span>
-        </button>
-        <button class="menuItem back" id="menuStartBack" type="button">
-          <b>返回一级菜单</b>
-        </button>
-      </div>
-
-      <div class="menu" id="homeAI" hidden>
-        <button class="menuItem" data-level="easy">
-          <b>简单</b><span>偶尔随手，适合第一次玩</span>
-        </button>
-        <button class="menuItem" data-level="normal">
-          <b>普通</b><span>每一步都走最短路</span>
-        </button>
-        <button class="menuItem" data-level="hard">
-          <b>困难</b><span id="blurbHard">会预判你的应手</span>
-        </button>
-        <button class="menuItem" data-level="master">
-          <b>大师</b><span id="blurbMaster">六层搜索 + 锁路计划</span>
-        </button>
-        <button class="menuItem" data-level="grandmaster">
-          <b>宗师</b><span>计划会走 · 必经路保护 · 更深收官</span>
-        </button>
-        <button class="menuItem" data-level="grandmasterPlus">
-          <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
-        </button>
-        <button class="menuItem" data-level="neural" hidden>
-          <b>AI</b><span>ML 策略网络 + 3 秒搜索</span>
-        </button>
-        <button class="menuItem" data-level="hell">
-          <b>地狱</b><span>尽量用满每一步的思考时间</span>
-        </button>
-        <button class="menuItem" data-level="experiment" hidden>
-          <b>实验（实验中）</b><span>强化学习策略，仅供体验</span>
-        </button>
-        <button class="menuItem back" id="aiBack">
-          <b>返回</b>
-        </button>
-      </div>
-
-      <div class="presetSection" id="bsSize">
-        <div class="presetLabel">棋盘规格</div>
-        <div class="presetCards" id="presetCards" role="group" aria-label="棋盘规格">
-          <button type="button" class="presetCard" data-preset="8x8">
-            <span class="miniGrid g8" aria-hidden="true"></span><b>快速</b><small>8×8</small>
-          </button>
-          <button type="button" class="presetCard" data-preset="12x12">
-            <span class="miniGrid g12" aria-hidden="true"></span><b>休闲</b><small>12×12</small>
-          </button>
-          <button type="button" class="presetCard active" data-preset="18x18" aria-pressed="true">
-            <span class="miniGrid g18" aria-hidden="true"></span><b>标准</b><small>18×18</small>
-          </button>
-        </div>
-        <select id="bsPreset" class="srOnly" aria-label="棋盘尺寸">
-          <option value="8x8">快速 · 8×8</option>
-          <option value="12x12">休闲 · 12×12</option>
-          <option value="18x18" selected>标准 · 18×18</option>
-        </select>
-        <span id="bsWarn" role="status"></span>
-      </div>
-
-      <div class="menu menuCommon" id="homeCommon">
-        <button class="menuItem" id="menuRules">
-          <b>游戏规则</b><span>棋盘、行动、胜负与计时</span>
-        </button>
-        <button class="menuItem" id="menuSlots">
-          <b>棋谱与存档</b><span>已完对局 · 暂存续弈 · 收藏局面</span>
-        </button>
-        <button class="menuItem" id="menuSettings">
-          <b>设置</b><span>计时、悔棋与主题</span>
-        </button>
-      </div>
-
-      <p class="fine" id="homeFine">每步 30 秒 · 时间库 300 秒 · 悔棋 3 次</p>
-      </div>
-
-      <!-- 排行榜（原同时行动模式位置） -->
-      <div class="panel modalCard lbPanel" id="lbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
-        <div class="panelHead">
-          <div>
-            <h2 id="lbTitle">排行榜</h2>
-            <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+      <div class="homeBodyStage">
+        <div class="panel home" id="homePanel" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+        <div class="homeBrand">
+          <div class="homeEmblem" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true"><path d="M8 9.5h32" stroke="var(--p1)" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="16.8" r="5.3" fill="var(--p1)"/><path d="M12 24.5v14M12 31h14" stroke="var(--p0)" stroke-width="4.8" stroke-linecap="round"/><path d="M36 24v14" stroke="var(--p0)" stroke-width="4.8" stroke-linecap="round" opacity=".42"/><circle cx="25.5" cy="40" r="3.3" fill="var(--p0)" opacity=".9"/></svg>
           </div>
-          <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
+          <h2 id="homeTitle">蛋疼棋</h2>
+          <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
         </div>
-        <div class="lbMyCard" id="lbMyCard"></div>
-        <div class="tabBar lbTabs" id="lbTabs" role="tablist" aria-label="排行榜榜单"></div>
-        <div class="panelBody lbBody" id="lbBody"></div>
-        <div class="lbFootNote">排名规则：总榜按综合积分（简单1 / 普通2 / 困难4 / 大师8 / 宗师12 / 宗师+16 / 地狱24）；同分先比高难度（宗师/宗师+/地狱）胜场，再比总通关数，再比先达成者。平局与失败不计入通关。</div>
+
+        <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
+
+        <div class="menu" id="homeTop">
+          <button class="menuItem heroItem" id="menuStart">
+            <b>开始游戏</b><span>玩家对战 / 人机对战 / 联机对战</span>
+          </button>
+        </div>
+
+        <div class="menu" id="homeMain" hidden>
+          <button class="menuItem" id="menuLocal">
+            <b>玩家对战</b><span>同屏双人 · 轮流行动</span>
+          </button>
+          <button class="menuItem" id="menuAI">
+            <b>人机对战</b><span>简单到地狱 · 共 7 档难度可选</span>
+          </button>
+          <button class="menuItem" id="menuNet">
+            <b>联机对战</b><span>房间码 · 服务器联机</span>
+          </button>
+          <button class="menuItem back" id="menuStartBack" type="button">
+            <b>返回一级菜单</b>
+          </button>
+        </div>
+
+        <div class="menu" id="homeAI" hidden>
+          <button class="menuItem" data-level="easy">
+            <b>简单</b><span>偶尔随手，适合第一次玩</span>
+          </button>
+          <button class="menuItem" data-level="normal">
+            <b>普通</b><span>每一步都走最短路</span>
+          </button>
+          <button class="menuItem" data-level="hard">
+            <b>困难</b><span id="blurbHard">会预判你的应手</span>
+          </button>
+          <button class="menuItem" data-level="master">
+            <b>大师</b><span id="blurbMaster">六层搜索 + 锁路计划</span>
+          </button>
+          <button class="menuItem" data-level="grandmaster">
+            <b>宗师</b><span>计划会走 · 必经路保护 · 更深收官</span>
+          </button>
+          <button class="menuItem" data-level="grandmasterPlus">
+            <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
+          </button>
+          <button class="menuItem" data-level="neural" hidden>
+            <b>AI</b><span>ML 策略网络 + 3 秒搜索</span>
+          </button>
+          <button class="menuItem" data-level="hell">
+            <b>地狱</b><span>尽量用满每一步的思考时间</span>
+          </button>
+          <button class="menuItem" data-level="experiment" hidden>
+            <b>实验（实验中）</b><span>强化学习策略，仅供体验</span>
+          </button>
+          <button class="menuItem back" id="aiBack">
+            <b>返回</b>
+          </button>
+        </div>
+
+        <div class="menu menuCommon" id="homeCommon">
+          <button class="menuItem" id="menuRules">
+            <b>游戏规则</b><span>棋盘、行动、胜负与计时</span>
+          </button>
+          <button class="menuItem" id="menuSlots">
+            <b>棋谱与存档</b><span>已完对局 · 暂存续弈 · 收藏局面</span>
+          </button>
+          <button class="menuItem" id="menuSettings">
+            <b>设置</b><span>计时、悔棋与主题</span>
+          </button>
+        </div>
+
+        <p class="fine" id="homeFine">每步 30 秒 · 时间库 300 秒 · 悔棋 3 次</p>
+        </div>
+
+        <!-- 排行榜（原同时行动模式位置） -->
+        <div class="panel modalCard lbPanel" id="lbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+          <div class="panelHead">
+            <div>
+              <h2 id="lbTitle">排行榜</h2>
+              <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+            </div>
+            <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
+          </div>
+          <div class="lbMyCard" id="lbMyCard"></div>
+          <div class="tabBar lbTabs" id="lbTabs" role="tablist" aria-label="排行榜榜单"></div>
+          <div class="panelBody lbBody" id="lbBody"></div>
+          <div class="lbFootNote">排名规则：总榜按综合积分（简单1 / 普通2 / 困难4 / 大师8 / 宗师12 / 宗师+16 / 地狱24）；同分先比高难度（宗师/宗师+/地狱）胜场，再比总通关数，再比先达成者。平局与失败不计入通关。</div>
+        </div>
       </div>
     </div>
   </div>
@@ -1748,6 +1781,14 @@ body.inHome .stage {
       </div>
       <div class="panelBody">
         <div id="netMain">
+          <div class="netSizeRow" role="group" aria-label="联机房间棋盘规格">
+            <span class="netSizeLabel">房间棋盘</span>
+            <div class="netSizeBtns">
+              <button type="button" class="netSizeBtn" data-net-preset="8x8" aria-pressed="false">快速 8×8</button>
+              <button type="button" class="netSizeBtn" data-net-preset="12x12" aria-pressed="false">休闲 12×12</button>
+              <button type="button" class="netSizeBtn active" data-net-preset="18x18" aria-pressed="true">标准 18×18</button>
+            </div>
+          </div>
           <div class="menu">
             <button class="menuItem" id="netCreate">
               <b>创建房间</b><span>生成 6 位房间码，等对方加入</span>
@@ -1804,6 +1845,26 @@ body.inHome .stage {
         </div>
         <p id="diceDesc" class="diceDesc" aria-live="polite">准备掷骰…</p>
         <div class="startOpts" id="startOpts">
+          <div class="presetSection" id="bsSize">
+          <div class="presetLabel">棋盘规格</div>
+          <div class="presetCards" id="presetCards" role="group" aria-label="棋盘规格">
+          <button type="button" class="presetCard" data-preset="8x8">
+          <span class="miniGrid g8" aria-hidden="true"></span><b>快速</b><small>8×8</small>
+          </button>
+          <button type="button" class="presetCard" data-preset="12x12">
+          <span class="miniGrid g12" aria-hidden="true"></span><b>休闲</b><small>12×12</small>
+          </button>
+          <button type="button" class="presetCard active" data-preset="18x18" aria-pressed="true">
+          <span class="miniGrid g18" aria-hidden="true"></span><b>标准</b><small>18×18</small>
+          </button>
+          </div>
+          <select id="bsPreset" class="srOnly" aria-label="棋盘尺寸">
+          <option value="8x8">快速 · 8×8</option>
+          <option value="12x12">休闲 · 12×12</option>
+          <option value="18x18" selected>标准 · 18×18</option>
+          </select>
+          <span id="bsWarn" role="status"></span>
+          </div>
           <div class="quickSetupGrid">
             <label class="quickField" for="startMoveTime"><span>每步秒数</span><input type="number" id="startMoveTime" min="5" max="120" step="5" value="30" /></label>
             <label class="quickField" for="startBankTime"><span>时间库秒</span><input type="number" id="startBankTime" min="0" max="900" step="30" value="300" /></label>
@@ -3525,22 +3586,18 @@ function uiOpenLibrary({ tab = "games", hooks }) {
 
 /* ---------------------------------------------------------------- 主菜单层级 */
 
-function uiSetHomeLevel(level, { labels = {}, showSize = true } = {}) {
+function uiSetHomeLevel(level, { labels = {} } = {}) {
   const top = document.getElementById("homeTop");
   const main = document.getElementById("homeMain");
   const ai = document.getElementById("homeAI");
   const common = document.getElementById("homeCommon");
   const sub = document.getElementById("homeSub");
-  const back = document.getElementById("homeLevelBack");
-  const sizeBox = document.getElementById("bsSize");
 
   if (!top || !main || !ai || !common) return;
   top.hidden = level !== "root";
   main.hidden = level !== "start";
   ai.hidden = level !== "ai";
   common.hidden = level !== "root";
-  if (back) back.hidden = level === "root";
-  if (sizeBox) sizeBox.hidden = !showSize || (level !== "root" && level !== "start");
   const fine = document.getElementById("homeFine");
   if (fine) fine.hidden = level !== "root";
   if (sub && labels[level]) sub.textContent = labels[level];
@@ -7850,6 +7907,8 @@ function applyStartOptions() {
   const labels = document.querySelectorAll("#startOpts label");
   labels.forEach((l) => l.classList.add("disabled"));
   document.querySelectorAll("#startOpts input").forEach((i) => { i.disabled = true; });
+  document.getElementById("bsSize")?.classList.add("isLocked");
+  document.querySelectorAll("#presetCards .presetCard").forEach((b) => { b.disabled = true; });
 }
 
 /** 重新开始 / 再来一局：不再掷骰，固定“先手执左”，人机时电脑执右。 */
@@ -7938,6 +7997,8 @@ function startGame(mode) {
   optTimeoutAuto.checked = S.timeoutAutoMove;
   document.querySelectorAll("#startOpts input").forEach((i) => { i.disabled = false; });
   document.querySelectorAll("#startOpts label").forEach((l) => l.classList.remove("disabled"));
+  document.getElementById("bsSize")?.classList.remove("isLocked");
+  document.querySelectorAll("#presetCards .presetCard").forEach((b) => { b.disabled = false; });
   const mv = document.getElementById("startMoveTime");
   const bk = document.getElementById("startBankTime");
   const ud = document.getElementById("startUndoCount");
@@ -8324,7 +8385,6 @@ undoNo.addEventListener("click", () => {
 
 el("menuStart").addEventListener("click", () => uiSetHomeLevel("start", { labels: homeLabels(), showSize: true }));
 el("menuStartBack").addEventListener("click", () => uiSetHomeLevel("root", { labels: homeLabels(), showSize: true }));
-el("homeLevelBack")?.addEventListener("click", () => { if (!stepHomeBack() && S.homeReturnAvailable) returnToGameFromHome(); });
 el("menuLocal").addEventListener("click", () => startGame("local"));
 el("menuAI").addEventListener("click", () => uiSetHomeLevel("ai", { labels: homeLabels(), showSize: false }));
 el("aiBack").addEventListener("click", () => uiSetHomeLevel("start", { labels: homeLabels(), showSize: true }));
@@ -8593,7 +8653,15 @@ function openNet() {
   netJoin.hidden = true;
   netRoom.hidden = true;
   roomInput.value = "";
-  uiModal.open(netOverlay, { id: "net", closable: true });
+  uiModal.open(netOverlay, {
+    id: "net",
+    closable: true,
+    onClose: () => {
+      // 从主菜单打开联机面板且尚未开局时，关闭/返回/Esc 自动回到主菜单，避免停留在空游戏背景
+      if (!S.started && !document.getElementById("homeOverlay")?.hidden) return;
+      if (!S.started) goHome();
+    },
+  });
 }
 
 function stopNet() {
@@ -9612,9 +9680,11 @@ const BOARD_PRESETS = Object.freeze({
 
 function initSizePicker() {
   const preset = document.getElementById("bsPreset");
+  const sizeBox = document.getElementById("bsSize");
   const cards = document.querySelectorAll("#presetCards .presetCard");
+  const netBtns = document.querySelectorAll(".netSizeBtn[data-net-preset]");
   if (!preset) return;
-  const apply = (rebuild = true) => {
+  const apply = () => {
     const opt = BOARD_PRESETS[preset.value];
     if (!opt) return;
     S.boardCols = opt.cols;
@@ -9624,29 +9694,43 @@ function initSizePicker() {
       c.classList.toggle("active", on);
       c.setAttribute("aria-pressed", String(on));
     });
+    netBtns.forEach((b) => {
+      const on = b.dataset.netPreset === preset.value;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
     document.querySelectorAll('[data-level="neural"], [data-level="experiment"]').forEach((btn) => {
       btn.hidden = true;
       btn.setAttribute("aria-hidden", "true");
     });
-    // 主菜单只更新配置，不加载棋盘；真正开局时才一次性按所选规格建盘
     if (boardBuilt) uiFitBoard(viewState);
   };
+  const selectPreset = (value) => {
+    if (sizeBox?.classList.contains("isLocked")) return;
+    if (!BOARD_PRESETS[value]) return;
+    preset.value = value;
+    try { localStorage.setItem("danteng.boardPreset.v1", value); } catch { /* ignore */ }
+    apply();
+  };
   preset.addEventListener("change", () => {
+    if (sizeBox?.classList.contains("isLocked")) return;
     try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch { /* ignore */ }
-    apply(true);
+    apply();
   });
   cards.forEach((card) => {
     card.addEventListener("click", () => {
-      preset.value = card.dataset.preset;
-      try { localStorage.setItem("danteng.boardPreset.v1", preset.value); } catch { /* ignore */ }
-      apply(true);
+      if (card.disabled) return;
+      selectPreset(card.dataset.preset);
     });
+  });
+  netBtns.forEach((btn) => {
+    btn.addEventListener("click", () => selectPreset(btn.dataset.netPreset));
   });
   try {
     const saved = localStorage.getItem("danteng.boardPreset.v1");
     if (saved && BOARD_PRESETS[saved]) preset.value = saved;
   } catch { /* ignore */ }
-  apply(true);
+  apply();
 }
 initSizePicker();
 

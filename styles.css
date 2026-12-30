@@ -837,8 +837,6 @@ body.replaying .topbar .btn { pointer-events: none; opacity: 0.4; }
   max-height: 94dvh;
   display: block;
 }
-.homeLevelBack { position: absolute; left: 16px; top: 16px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; padding: 6px 8px; border-radius: 8px; z-index: 2; }
-.homeLevelBack:hover { background: var(--btn-bg); color: var(--text); }
 
 .homeBrand { text-align: center; margin-bottom: 14px; }
 .homeEmblem {
@@ -1514,3 +1512,58 @@ body.inHome .stage {
 #homePanel #homeAI .menuItem { padding-top: 7px; padding-bottom: 7px; }
 #homePanel #homeAI .menuItem::before { top: 10px; }
 .lbLoading { color: var(--muted); }
+
+
+/* 固定顶部工具栏：homeStageWrap 高度恒定，切换下方卡片时顶栏纹丝不动 */
+#homeOverlay { padding: 14px 12px; justify-content: center; }
+.homeStageWrap {
+  height: min(880px, calc(100dvh - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: 0;
+  gap: 10px;
+}
+.homeBodyStage {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+#homePanel.panel.home, #lbPanel.lbPanel { max-height: 100%; margin: 0; }
+
+/* 开局准备页（掷骰选边）里的棋盘规格卡片：紧凑排列 */
+#diceOverlay .presetSection { margin: 0 0 10px; }
+#diceOverlay .presetLabel { font-size: 11px; margin-bottom: 6px; }
+#diceOverlay .presetCards { gap: 8px; }
+#diceOverlay .presetCard { padding: 6px 6px 6px; gap: 2px; border-radius: 10px; }
+#diceOverlay .miniGrid { width: 22px; height: 22px; margin-bottom: 1px; }
+#diceOverlay .presetCard b { font-size: 12.5px; }
+#diceOverlay .presetCard small { font-size: 10.5px; }
+.presetCard:disabled { cursor: not-allowed; opacity: 0.5; }
+#bsSize.isLocked .presetLabel::after { content: "（已锁定）"; margin-left: 6px; color: var(--muted); font-weight: 400; }
+
+/* 联机建房面板里的棋盘规格分段按钮 */
+.netSizeRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.netSizeLabel { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.netSizeBtns { display: inline-flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--line); }
+.netSizeBtn {
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  padding: 6px 11px; border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.netSizeBtn:hover { color: var(--text); }
+.netSizeBtn.active { background: var(--p0); color: var(--p0-ink); font-weight: 700; }
+
+
+/* Logo 尺寸与图案饱满度 */
+#homePanel .homeEmblem { width: 50px; height: 50px; border-radius: 14px; margin-bottom: 8px; }
+#homePanel .homeEmblem svg { width: 35px; height: 35px; }
+#homePanel .homeBrand { margin-bottom: 8px; }
+
+/* 顶部工具栏固定在由视口决定的恒定高度容器中，卡片紧贴顶栏下方 10px（不留大空隙也不跳动） */
+#homeOverlay { padding: 0 12px; justify-content: center; align-items: center; }
+.homeStageWrap { height: min(720px, calc(100dvh - 28px)); max-height: calc(100dvh - 28px); margin: 0; gap: 10px; }
+.homeBodyStage { align-items: flex-start; justify-content: center; }
+#homePanel #homeAI .menuItem { padding-top: 6px; padding-bottom: 6px; }
+#homePanel #homeAI .menuItem::before { top: 9px; }
+
+@media (max-height: 700px) {
+  #homePanel .homeEmblem { display: none; }
+  #homePanel .homeBrand { margin-bottom: 6px; }
+}
