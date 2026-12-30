@@ -1,34 +1,44 @@
 /**
- * 先选玩法，再加载对应的对局界面。
- * 回合制走 app.js（深搜大师），异步走 app-async.js。
- * 规则、记录、设置两套玩法共用，切换时只改上面的玩法入口，不整页重来。
+ * 入口：初始化主题与弹窗栈，决定加载回合制还是同时行动控制器。
+ * 切换玩法标签时直接导航到对应 play 参数重新加载页面，保证控制器与界面永远一致。
  */
 
 import { applyTheme, initThemePicker, loadTheme } from "./src/theme.js";
 import { installUIExtensions } from "./src/ui-ext.js";
+import { uiModal } from "./src/ui/modal.js";
+import { uiSetHomeLevel } from "./src/ui/components.js";
 
+uiModal.init();
 installUIExtensions();
 applyTheme(loadTheme());
 
-const urlPlay = new URLSearchParams(location.search).get("play");
-let play = urlPlay === "async" || urlPlay === "turn"
-  ? urlPlay
-  : (sessionStorage.getItem("danteng.play") === "async" ? "async" : "turn");
+const params = new URLSearchParams(location.search);
+const urlPlay = params.get("play");
+let play = "turn";
+try {
+  const saved = sessionStorage.getItem("danteng.play");
+  if (urlPlay === "async" || urlPlay === "turn") play = urlPlay;
+  else if (saved === "async" || saved === "turn") play = saved;
+} catch {
+  play = urlPlay === "async" ? "async" : "turn";
+}
 
-const COPY = {
+const LABELS = {
   turn: {
-    sub: "回合制 · 轮流行动，大师会深搜",
-    ai: "简单 / 普通 / 困难 / 大师 / 宗师 / 地狱",
+    root: "用墙拖慢对手，率先越过终点线",
+    start: "选择一种对战方式",
+    ai: "选择电脑难度",
+    levels: "简单 / 普通 / 困难 / 大师 / 宗师 / 地狱",
     net: "房间码 · 服务器联机",
-    hard: "会预判你的应手",
-    master: "六层搜索 + 锁路计划",
+    visibleLevels: ["easy", "normal", "hard", "master", "grandmaster", "grandmasterPlus", "hell"],
   },
   async: {
-    sub: "异步 · 双方同时行动（固定 10×12）",
-    ai: "简单 / 普通 / 困难 / 大师",
+    root: "同时行动 · 各自选定后一起结算",
+    start: "选择一种对战方式（10×12 棋盘）",
+    ai: "选择电脑难度（同时行动）",
+    levels: "简单 / 普通 / 困难 / 大师",
     net: "房间码 · 服务器联机（10×12）",
-    hard: "会猜你这一步怎么走",
-    master: "连你可能放的墙一起算",
+    visibleLevels: ["easy", "normal", "hard", "master"],
   },
 };
 
@@ -37,53 +47,63 @@ const asyncBtn = document.getElementById("modeAsync");
 
 function applyMode(next) {
   play = next;
-  const copy = COPY[next];
+  document.documentElement.dataset.play = next;
+  try { sessionStorage.setItem("danteng.play", next); } catch { /* 隐私模式忽略 */ }
+
+  const cfg = LABELS[next];
   turnBtn.classList.toggle("active", next === "turn");
   asyncBtn.classList.toggle("active", next === "async");
-  document.getElementById("rulesTurn").hidden = next !== "turn";
-  document.getElementById("rulesAsync").hidden = next !== "async";
-  document.getElementById("homeSub").textContent = copy.sub;
-  document.getElementById("blurbHard").textContent = copy.hard;
-  document.getElementById("blurbMaster").textContent = copy.master;
+  turnBtn.setAttribute("aria-pressed", String(next === "turn"));
+  asyncBtn.setAttribute("aria-pressed", String(next === "async"));
+
+  const modeBadge = document.getElementById("modeBadge");
+  if (modeBadge) modeBadge.textContent = next === "turn" ? "回合制" : "同时行动";
+
+  const rt = document.getElementById("rulesTurn");
+  const ra = document.getElementById("rulesAsync");
+  if (rt) rt.hidden = next !== "turn";
+  if (ra) ra.hidden = next !== "async";
+
+  uiSetHomeLevel("root", { labels: cfg, showSize: next === "turn" });
+
   const aiSpan = document.querySelector("#menuAI span");
-  if (aiSpan) aiSpan.textContent = copy.ai;
+  if (aiSpan) aiSpan.textContent = cfg.levels;
   const netSpan = document.querySelector("#menuNet span");
-  if (netSpan) netSpan.textContent = copy.net;
-  for (const level of ["grandmaster", "hell", "experiment", "neural"]) {
-    const btn = document.querySelector(`#homeAI [data-level="${level}"]`);
-    if (btn) btn.hidden = next === "async";
-  }
+  if (netSpan) netSpan.textContent = cfg.net;
+
+  document.querySelectorAll("#homeAI [data-level]").forEach((btn) => {
+    const show = cfg.visibleLevels.includes(btn.dataset.level);
+    btn.hidden = !show;
+    btn.setAttribute("aria-hidden", String(!show));
+  });
+
+  document.body.classList.add("inHome");
 }
 
 function choose(next) {
   if (next === play) return;
-  sessionStorage.setItem("danteng.play", next);
+  try { sessionStorage.setItem("danteng.play", next); } catch { /* ignore */ }
+  sessionStorage.removeItem("danteng.autostart");
   const url = new URL(location.href);
   url.searchParams.set("play", next);
-  history.replaceState(null, "", url.href);
-  applyMode(next);
+  location.assign(url.href);
 }
 
 turnBtn.addEventListener("click", () => choose("turn"));
 asyncBtn.addEventListener("click", () => choose("async"));
 
-if (new URLSearchParams(location.search).get("play") !== play) {
+if (params.get("play") !== play) {
   const url = new URL(location.href);
   url.searchParams.set("play", play);
   history.replaceState(null, "", url.href);
 }
+
 applyMode(play);
 initThemePicker();
 
-// 菜单上换了玩法之后，真正开局再进对应的那一套代码。
-window.__dantengHandoff = function (loaded, action) {
-  if (play === loaded) return false;
-  sessionStorage.setItem("danteng.play", play);
-  sessionStorage.setItem("danteng.autostart", action);
-  const url = new URL(location.href);
-  url.searchParams.set("play", play);
-  location.assign(url.href);
-  return true;
+// 兼容外部可能注入的旧切换钩子：现在标签切换即完成控制器切换，开局时无需再跳转。
+window.__dantengHandoff = function (loaded) {
+  return play !== loaded;
 };
 
 await import(play === "async" ? "./app-async.js" : "./app.js");

@@ -63,12 +63,13 @@ await sleep(1800);
 const state = async () => JSON.parse(await ev("JSON.stringify({started:window.__danteng.started, plies:window.__danteng.state?window.__danteng.state.plies:null, paused:window.__danteng.paused, gameOver:window.__danteng.gameOver, home:!document.getElementById('homeOverlay').hidden, pauseOverlay:!document.getElementById('pauseOverlay').hidden, boardHidden:document.getElementById('boardWrap').hidden})"));
 
 check("页面载入", (await state()).home === true);
+await ev("window.__uiAutoConfirm = true; true");
 
-await ev("document.getElementById('menuLocal').click(); true");
+await ev("document.getElementById('menuStart').click(); document.getElementById('menuLocal').click(); true");
 await sleep(400);
 check("本地开局", (await state()).started === true);
 
-await ev("document.querySelector('.cell[data-c=\"0\"][data-r=\"10\"]').click(); document.getElementById('confirm').click(); true");
+await ev("const p=window.__danteng.state.players[window.__danteng.state.turn]; document.querySelector(`.cell[data-c=\"${p.c}\"][data-r=\"${p.r-1}\"]`).click(); document.getElementById('confirm').click(); true");
 await sleep(300);
 check("走一步", (await state()).plies === 1);
 
@@ -86,10 +87,12 @@ await sleep(500);
 check("退出回主菜单", (await state()).home === true);
 
 await ev("document.getElementById('menuSlots').click(); true");
+await sleep(200);
+await ev("document.querySelector('[data-lib-tab=\"slots\"]')?.click(); true");
 await sleep(300);
-check("存档列表有一条", (await ev("document.querySelectorAll('#slotList .slotRow').length")) === 1);
+check("存档列表有一条", (await ev("document.querySelectorAll('#libraryOverlay .slotRow').length")) === 1);
 
-await ev("(() => { const b = document.querySelector('#slotList .btn.primary'); if (b) b.click(); return true; })()");
+await ev("(() => { const b = document.querySelector('#libraryOverlay .slotRow .btn.primary'); if (b) b.click(); return true; })()");
 await sleep(400);
 st = await state();
 check("从存档继续：棋盘恢复", st.started === true && st.paused === false && st.boardHidden === false, JSON.stringify(st));

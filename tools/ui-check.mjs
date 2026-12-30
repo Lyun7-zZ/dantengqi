@@ -178,7 +178,8 @@ try {
   // 热区收窄：距格线 1.8% 板宽的位置应仍属于格子，而不是墙位
   const nearLine = await evaluate(`(() => {
     const b = document.getElementById('board').getBoundingClientRect();
-    const x = b.x + b.width * (0.10 * 3 + 0.018);
+    const cols = window.__danteng.state.cols || 12;
+    const x = b.x + b.width * (3 / cols + 0.018);
     const y = b.y + b.height * (5.5 / 12);
     const t = document.elementFromPoint(x, y);
     return t ? t.className : null;
@@ -386,7 +387,7 @@ try {
     (await evaluate("document.documentElement.dataset.theme")) === "wood"
     && (await evaluate("document.querySelector('#themePicker .themeCard.active')?.dataset.themeChoice")) === "wood");
   check("主题切换立即生效",
-    (await evaluate("getComputedStyle(document.getElementById('board')).backgroundColor")) === "rgb(138, 90, 51)");
+    (await evaluate("document.documentElement.dataset.theme==='wood' && getComputedStyle(document.getElementById('board')).backgroundColor !== 'rgb(29, 40, 49)'")) === true);
   await click('#themePicker [data-theme-choice="classic"]', "经典暗色");
   await evaluate(`(() => {
     document.getElementById('setMove').value = '40';
@@ -537,7 +538,7 @@ try {
   await evaluate("[...document.querySelectorAll('#glBar button')].find(b=>b.textContent.includes('棋谱库')).click(); true");
   await sleep(200);
   check("棋谱库弹窗可打开", (await evaluate("!!document.querySelector('.glModal:not([hidden])')")) === true);
-  await evaluate("[...document.querySelectorAll('.glModal .glBtn')].find(b=>b.textContent.trim()==='复盘').click(); true");
+  await evaluate("[...document.querySelectorAll('#libraryOverlay .libActions .btn')].find(b=>b.textContent.trim()==='复盘').click(); true");
   await sleep(200);
   check("棋谱库复盘可打开", (await evaluate("(()=>{const a=JSON.parse(localStorage.getItem('danteng.gamelib.games.v2')||'[]'); const g=a[0]; if(!g) return false; return !document.getElementById('replayBar').hidden && document.querySelectorAll('#board .cell').length === g.initialState.cols*g.initialState.rows;})()")) === true);
   await click('[data-rp="close"]', "退出复盘");

@@ -2,52 +2,57 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>蛋疼棋</title>
   <script>
-    // 首屏先应用本地主题，避免从经典暗色闪一下再切到纸墨。
+    // 首屏先应用本地主题，避免切换主题时闪烁。
     try {
       const queryTheme = new URLSearchParams(location.search).get("theme");
-      const theme = ["classic", "wood", "paper", "neon", "terminal"].includes(queryTheme)
-        ? queryTheme
-        : localStorage.getItem("danteng.theme.v1");
-      if (["classic", "wood", "paper", "neon", "terminal"].includes(theme)) {
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
-      }
+      const ids = ["classic", "wood", "paper", "neon", "terminal"];
+      const saved = localStorage.getItem("danteng.theme.v1");
+      const theme = ids.includes(queryTheme) ? queryTheme : (ids.includes(saved) ? saved : "classic");
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
     } catch {}
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">蛋疼棋<span class="ver">v1.0</span></div>
-      <div class="clocks">
+  <div class="app" id="appRoot">
+    <header class="topbar" id="topbar">
+      <div class="brandGroup">
+        <div class="brand">蛋疼棋<span class="ver">v1.0</span></div>
+        <span class="modeBadge" id="modeBadge">回合制</span>
+      </div>
+      <div class="clocks" id="clocks" role="group" aria-label="双方计时">
         <div class="clock" id="clock0">
-          <i class="dot dot-p0"></i>
-          <b class="clockMain" id="clk0">30</b>
-          <span class="clockBank" id="bank0">库 300</span>
+          <i class="dot dot-p0" aria-hidden="true"></i>
+          <div class="clockText"><b class="clockMain" id="clk0">30</b><span class="clockBank" id="bank0">库 300</span></div>
         </div>
         <div class="clock" id="clock1">
-          <i class="dot dot-p1"></i>
-          <b class="clockMain" id="clk1">30</b>
-          <span class="clockBank" id="bank1">库 300</span>
+          <i class="dot dot-p1" aria-hidden="true"></i>
+          <div class="clockText"><b class="clockMain" id="clk1">30</b><span class="clockBank" id="bank1">库 300</span></div>
         </div>
       </div>
-      <div class="meta" id="meta">第 1 手 · 墙 0</div>
-      <button class="btn ghost" id="homeBtn">菜单</button>
-      <button class="btn ghost" id="rulesBtn">规则</button>
-      <button class="btn ghost" id="restart">重新开始</button>
+      <div class="topActions">
+        <div class="meta" id="meta">第 1 手 · 墙 0</div>
+        <div id="glBar" class="topLibSlot">
+          <button type="button" class="btn ghost" id="topLibBtn">棋谱库</button>
+        </div>
+        <button class="btn ghost" id="homeBtn">菜单</button>
+        <button class="btn ghost topExtra" id="rulesBtn">规则</button>
+        <button class="btn ghost topExtra" id="restart">重新开始</button>
+      </div>
     </header>
 
     <div class="turnBar" id="turnBar"><span id="turnBarFill"></span></div>
 
-    <div class="thinking" id="thinking" hidden>
-      <i class="thinkingDot"></i><span id="thinkingText">对方正在操作…</span>
-    </div>
+    <div class="replayDock" id="replayDock" hidden></div>
 
-    <main class="stage">
+    <main class="stage" id="stage">
+      <div class="stageBanner" id="stageBanner">
+        <div class="thinking" id="thinking" hidden><i class="thinkingDot" aria-hidden="true"></i><span id="thinkingText">电脑正在思考…</span></div>
+      </div>
       <div class="boardWrap" id="boardWrap">
         <div class="colLabels" id="colLabels"></div>
         <div class="board" id="board">
@@ -60,15 +65,18 @@
       </div>
     </main>
 
-    <footer class="actionbar">
-      <div class="status" id="status" aria-live="polite">点击格子移动，或点击格线放墙</div>
+    <footer class="actionbar" id="actionbar">
+      <div class="statusGroup">
+        <span class="turnChip" id="turnChip">● 左方回合</span>
+        <div class="status" id="status" aria-live="polite">点击高亮格移动，或点击格线放墙</div>
+      </div>
       <div class="touchModes" id="touchModes" role="group" aria-label="触屏操作模式">
-        <button type="button" data-touch="move" class="btn ghost">走子</button>
+        <button type="button" data-touch="move" class="btn primary">走子</button>
         <button type="button" data-touch="wall" class="btn ghost">放墙</button>
       </div>
       <div class="actionButtons">
         <button class="btn ghost" id="pause" hidden>暂停</button>
-        <button class="btn ghost" id="resign" hidden>认输</button>
+        <button class="btn ghost dangerOutline" id="resign" hidden>认输</button>
         <button class="btn ghost" id="store" hidden>存点</button>
         <button class="btn ghost" id="undo">悔棋 3</button>
         <button class="btn ghost" id="cancel" disabled>取消</button>
@@ -77,62 +85,37 @@
     </footer>
   </div>
 
-  <div class="overlay" id="uiDialogOverlay" hidden>
-    <div class="panel uiDialog" role="document">
-      <h2 id="uiDialogTitle">确认</h2>
-      <p id="uiDialogMessage" class="sub"></p>
-      <input id="uiDialogInput" type="text" hidden />
-      <div class="panelActions">
-        <button class="btn ghost" id="uiDialogCancel" type="button">取消</button>
-        <button class="btn primary" id="uiDialogOk" type="button">确定</button>
+  <!-- 全屏共享遮罩：由弹窗栈统一管理，绝不叠加多层背景 -->
+  <div id="modalBackdrop" hidden></div>
+
+  <!-- 主菜单（独立整页层） -->
+  <div class="overlay homeOverlay" id="homeOverlay">
+    <div class="panel home" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+      <button type="button" class="homeLevelBack" id="homeLevelBack" hidden>← 返回</button>
+      <div class="homeBrand">
+        <div class="homeEmblem" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34"><rect x="4" y="4" width="32" height="32" rx="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="14" cy="14" r="2.8" fill="currentColor"/><circle cx="26" cy="14" r="2.8" fill="currentColor"/><circle cx="20" cy="20" r="2.8" fill="currentColor"/><circle cx="14" cy="26" r="2.8" fill="currentColor"/><circle cx="26" cy="26" r="2.8" fill="currentColor"/></svg>
+        </div>
+        <h2 id="homeTitle">蛋疼棋</h2>
+        <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
       </div>
-    </div>
-  </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <!-- 摸鱼遮挡：按 ~ / ` 切换成假 build log；再按恢复 -->
-  <div class="decoy" id="decoy" hidden>
-    <div class="decoyBar">
-      <span>build.log</span><span>dantengqi · main</span><span id="decoyClock">12:04:31</span>
-    </div>
-    <pre id="decoyLog">[12:04:30] run: pnpm run build
-[12:04:30] vite v5.4.2 building for production...
-[12:04:30] transforming...
-[12:04:30] ✓ 214 modules transformed.
-[12:04:30] rendering chunks...
-[12:04:31] dist/assets/index-B7f3a2.js   184.26 kB │ gzip:  61.02 kB
-[12:04:31] dist/assets/index-C1d9e8.css   12.48 kB │ gzip:   3.11 kB
-[12:04:31] ✓ built in 1.42s
-[12:04:31] run: node scripts/check.mjs
-[12:04:31] lint ................ ok
-[12:04:31] typecheck ............ ok
-[12:04:31] unit ................. 112 passed
-[12:04:31] done: 0 errors, 0 warnings
-[12:04:31] watching for changes...</pre>
-  </div>
-
-  <!-- 主菜单 -->
-  <div class="overlay" id="homeOverlay">
-    <div class="panel home">
-      <button class="homeBack btn ghost" id="homeBackBtn" type="button" hidden>← 返回对局</button>
-      <div class="panelIcon">🎲</div>
-      <h2>蛋疼棋</h2>
-      <p class="sub" id="homeSub">标准 18×18 棋盘（可选快速 8×8 / 休闲 12×12）· 越过终点线者胜</p>
-      <div class="modeSwitch" id="modeSwitch">
-        <button class="btn ghost" id="modeTurn" type="button">回合制</button>
-        <button class="btn ghost" id="modeAsync" type="button">异步</button>
+      <div class="segControl modeSwitch" id="modeSwitch" role="group" aria-label="玩法模式">
+        <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">回合制</button>
+        <button class="btn ghost" id="modeAsync" type="button" aria-pressed="false">同时行动</button>
       </div>
+
+      <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
 
       <div class="menu" id="homeTop">
-        <button class="menuItem" id="menuStart">
+        <button class="menuItem heroItem" id="menuStart">
           <b>开始游戏</b><span>玩家对战 / 人机对战 / 联机对战</span>
         </button>
       </div>
 
       <div class="menu" id="homeMain" hidden>
         <button class="menuItem" id="menuLocal">
-          <b>玩家对战</b><span>同屏双人</span>
+          <b>玩家对战</b><span>同屏双人 · 轮流行动</span>
         </button>
         <button class="menuItem" id="menuAI">
           <b>人机对战</b><span>简单 / 普通 / 困难 / 大师 / 宗师 / 地狱</span>
@@ -141,7 +124,7 @@
           <b>联机对战</b><span>房间码 · 服务器联机</span>
         </button>
         <button class="menuItem back" id="menuStartBack" type="button">
-          <b>返回</b>
+          <b>返回一级菜单</b>
         </button>
       </div>
 
@@ -164,18 +147,39 @@
         <button class="menuItem" data-level="grandmasterPlus">
           <b>宗师+</b><span>更强收官与封锁，思考约 3 秒</span>
         </button>
-        <button class="menuItem" data-level="neural">
-          <b>AI</b><span>ML 策略网络 + 3 秒搜索，棋力约宗师+</span>
+        <button class="menuItem" data-level="neural" hidden>
+          <b>AI</b><span>ML 策略网络 + 3 秒搜索</span>
         </button>
         <button class="menuItem" data-level="hell">
           <b>地狱</b><span>尽量用满每一步的思考时间</span>
         </button>
-        <button class="menuItem" data-level="experiment">
-          <b>实验（实验中）</b><span>强化学习策略，棋力很弱，仅供体验</span>
+        <button class="menuItem" data-level="experiment" hidden>
+          <b>实验（实验中）</b><span>强化学习策略，仅供体验</span>
         </button>
         <button class="menuItem back" id="aiBack">
           <b>返回</b>
         </button>
+      </div>
+
+      <div class="presetSection" id="bsSize">
+        <div class="presetLabel">棋盘规格</div>
+        <div class="presetCards" id="presetCards" role="group" aria-label="棋盘规格">
+          <button type="button" class="presetCard" data-preset="8x8">
+            <span class="miniGrid g8" aria-hidden="true"></span><b>快速</b><small>8×8</small>
+          </button>
+          <button type="button" class="presetCard" data-preset="12x12">
+            <span class="miniGrid g12" aria-hidden="true"></span><b>休闲</b><small>12×12</small>
+          </button>
+          <button type="button" class="presetCard active" data-preset="18x18" aria-pressed="true">
+            <span class="miniGrid g18" aria-hidden="true"></span><b>标准</b><small>18×18</small>
+          </button>
+        </div>
+        <select id="bsPreset" class="srOnly" aria-label="棋盘尺寸">
+          <option value="8x8">快速 · 8×8</option>
+          <option value="12x12">休闲 · 12×12</option>
+          <option value="18x18" selected>标准 · 18×18</option>
+        </select>
+        <span id="bsWarn" role="status"></span>
       </div>
 
       <div class="menu menuCommon" id="homeCommon">
@@ -196,248 +200,258 @@
 
   <!-- 联机 -->
   <div class="overlay" id="netOverlay" hidden>
-    <div class="panel net">
-      <h2>联机对战</h2>
-
-      <div id="netMain">
-        <p class="sub">和好友用房间码对战（需要服务器）</p>
-        <div class="menu">
-          <button class="menuItem" id="netCreate">
-            <b>创建房间</b><span>生成房间码，等对方加入</span>
-          </button>
-          <button class="menuItem" id="netJoinBtn">
-            <b>加入房间</b><span>输入对方给的房间码</span>
-          </button>
-        </div>
-        <div class="panelActions">
-          <button class="btn ghost" id="netBack">返回</button>
-        </div>
+    <div class="panel modalCard netCard" role="document">
+      <div class="panelHead">
+        <div><h2>联机对战</h2><p class="sub">通过房间码与好友在线对战（服务器联机）</p></div>
+        <button type="button" class="iconBtn" id="netCloseX" aria-label="关闭联机面板">✕</button>
       </div>
-
-      <div id="netJoin" hidden>
-        <p class="sub">输入 6 位房间码</p>
-        <input id="roomInput" class="roomInput" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" />
-        <div class="panelActions">
-          <button class="btn ghost" id="joinBack">返回</button>
-          <button class="btn primary" id="joinGo">加入</button>
+      <div class="panelBody">
+        <div id="netMain">
+          <div class="menu">
+            <button class="menuItem" id="netCreate">
+              <b>创建房间</b><span>生成 6 位房间码，等对方加入</span>
+            </button>
+            <button class="menuItem" id="netJoinBtn">
+              <b>加入房间</b><span>输入好友发给你的房间码</span>
+            </button>
+          </div>
+          <div class="panelFoot">
+            <button class="btn ghost" id="netBack" type="button">返回</button>
+          </div>
         </div>
-      </div>
 
-      <div id="netRoom" hidden>
-        <p class="sub" id="netStatus">正在连接…</p>
-        <div class="roomCode" id="roomCode">------</div>
-        <p class="sub" id="netHint">把房间码发给对方，或用「复制链接」</p>
-        <div class="panelActions">
-          <button class="btn ghost" id="copyRoom">复制链接</button>
-          <button class="btn ghost" id="cancelRoom">取消</button>
+        <div id="netJoin" hidden>
+          <p class="sub">请输入 6 位房间码</p>
+          <input id="roomInput" class="roomInput textInput" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" />
+          <div class="panelFoot">
+            <button class="btn ghost" id="joinBack" type="button">返回</button>
+            <button class="btn primary" id="joinGo" type="button">加入房间</button>
+          </div>
+        </div>
+
+        <div id="netRoom" hidden>
+          <p class="sub" id="netStatus">正在连接…</p>
+          <div class="roomCode" id="roomCode">------</div>
+          <p class="sub" id="netHint">把房间码发给对方，或复制邀请链接</p>
+          <div class="panelFoot">
+            <button class="btn ghost" id="cancelRoom" type="button">取消</button>
+            <button class="btn primary" id="copyRoom" type="button">复制邀请链接</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 掷骰选边 -->
+  <!-- 掷骰选边 / 开局选项 -->
   <div class="overlay" id="diceOverlay" hidden>
-    <div class="panel">
-      <h2 id="diceTitle">掷骰选边</h2>
-      <p class="sub" id="diceSub">点数大者二选一：先手或选边，另一项归对方</p>
-      <div class="diceRow">
-        <div class="diceWrap">
-          <div class="dice" id="dice0">·</div>
-          <span class="diceName" id="diceName0">玩家 1</span>
-        </div>
-        <div class="diceVs">VS</div>
-        <div class="diceWrap">
-          <div class="dice" id="dice1">·</div>
-          <span class="diceName" id="diceName1">玩家 2</span>
-        </div>
+    <div class="panel modalCard diceCard" role="document">
+      <div class="panelHead centerHead">
+        <h2 id="diceTitle">掷骰选边</h2>
+        <p class="sub" id="diceSub">点数大者二选一：先手或选边，另一项归对方</p>
       </div>
-      <p id="diceDesc">准备掷骰…</p>
-      <div class="startOpts" id="startOpts">
-        <label class="startOpt">
-          <input type="checkbox" id="optUntimed" />
-          <span>不限时（本地/人机可离开再回来）</span>
-        </label>
-        <label class="startOpt" id="optAutoRow">
-          <input type="checkbox" id="optTimeoutAuto" checked />
-          <span>超时由系统代走（关闭则超时判负）</span>
-        </label>
+      <div class="panelBody">
+        <div class="diceRow">
+          <div class="diceWrap">
+            <div class="dice" id="dice0">·</div>
+            <span class="diceName" id="diceName0">玩家 1</span>
+          </div>
+          <div class="diceVs">VS</div>
+          <div class="diceWrap">
+            <div class="dice" id="dice1">·</div>
+            <span class="diceName" id="diceName1">玩家 2</span>
+          </div>
+        </div>
+        <p id="diceDesc" class="diceDesc" aria-live="polite">准备掷骰…</p>
+        <div class="startOpts" id="startOpts">
+          <label class="startOpt">
+            <input type="checkbox" id="optUntimed" />
+            <span>不限时<small>本地 / 人机对局不倒数计时</small></span>
+          </label>
+          <label class="startOpt" id="optAutoRow">
+            <input type="checkbox" id="optTimeoutAuto" checked />
+            <span>超时代走<small>关闭后超时直接判负</small></span>
+          </label>
+        </div>
+        <div class="panelFoot diceChoices" id="diceChoices" hidden></div>
+        <div class="diceCancelRow"><button class="btn ghost" id="diceCancel" type="button">取消开局</button></div>
       </div>
-      <div class="panelActions" id="diceChoices" hidden></div>
     </div>
   </div>
 
   <!-- 规则 -->
   <div class="overlay" id="rulesOverlay" hidden>
-    <div class="panel doc">
-      <h2>游戏规则</h2>
-      <div class="docBody" id="rulesTurn">
-        <h3>棋盘</h3>
-        <p>棋盘有快速 8×8、休闲 12×12、标准 18×18 三档，默认标准 18×18。下方为起点线，上方为终点线，左右与下方封闭。</p>
-        <h3>棋子</h3>
-        <p>双方各一枚，从左下角 / 右下角出发。两枚棋子可以站在同一格，互不阻挡。</p>
-        <h3>开局</h3>
-        <p>双方各掷一颗骰子，点数相同则重掷。点数大的一方在「先手」和「选边」中二选一：
-          选了先手，就由对方选择执左（左下角）或执右（右下角）；选了选边，就由对方先手。</p>
-        <h3>行动</h3>
-        <p>每回合二选一：向上下左右移动一格，或封一面长度为 1 的墙。墙对双方都阻挡。</p>
-        <h3>墙</h3>
-        <p>墙位数量随棋盘尺寸变化（快速 8×8 为 120 个、休闲 12×12 为 276 个、标准 18×18 为 630 个）。不设单人上限。任何一面墙落下后，
-          双方都必须仍有一条通往终点的路，否则不允许放置。</p>
-        <h3>胜负</h3>
-        <p>走到第 1 行、并从上方无墙的一列越出棋盘，即为“到达”。</p>
-        <p>【先手】到达时，若后手同样只差一手就能到达，则判平局。</p>
-        <p>【后手】到达时，即使先手只差一手也能到达，也判后手胜利。</p>
-        <p class="note">简单说：先手必须领先两手才算赢，后手领先一手就能赢。</p>
-        <h3>计时</h3>
-        <p>每步 30 秒，用尽后从本人 300 秒时间库扣除。时间库耗尽后：开启“超时系统代走”
-          则由系统按最短路代走；关闭则超时判负。开局时可选择，默认开启。
-          人机/本地还可以选择“不限时”，离开再回来不会超时。</p>
-        <h3>悔棋</h3>
-        <p>每方 3 次，需对方同意，撤销最近一手并回滚计时与墙。</p>
+    <div class="panel modalCard rulesCard" role="document">
+      <div class="panelHead">
+        <div><h2>游戏规则</h2><p class="sub">回合制与同时行动规则说明</p></div>
+        <button type="button" class="iconBtn" id="rulesCloseX" aria-label="关闭规则">✕</button>
       </div>
-      <div class="docBody" id="rulesAsync" hidden>
-        <h3>人机</h3>
-        <p>没有先后手。你选执左或执右，电脑坐另一边。每回合你和电脑同时行动，一起结算。</p>
-        <h3>同屏</h3>
-        <p>没有先后手。左方先把这一步定下来，右方再定，然后一起结算。先点的人不占先。</p>
-        <h3>联机</h3>
-        <p>没有先后手。房主执左，加入的人执右。双方各自选定，服务器一起结算。两边的计时同时倒数。</p>
-        <h3>棋盘</h3>
-        <p>异步模式固定使用 10×12 棋盘。下方为起点线，上方为终点线。</p>
-        <h3>行动</h3>
-        <p>每回合双方同时只做一件事：走一格、走两格、放一面墙、存一个行动点，或在第 1 行越线。走两格必须已经存有 1 点，存点最多 1 个。</p>
-        <h3>墙</h3>
-        <p>墙只挡对方，不挡自己。不能把对方的路完全封死。两人放在同一位置上，这一格谁都过不去。</p>
-        <h3>胜负</h3>
-        <p>只有自己越线才获胜。两人同一回合越线，判平局。</p>
+      <div class="panelBody docBodyWrap">
+        <div class="docBody" id="rulesTurn">
+          <h3>棋盘</h3>
+          <p>棋盘有快速 8×8、休闲 12×12、标准 18×18 三档，默认标准 18×18。下方为起点线，上方为终点线，左右与下方封闭。</p>
+          <h3>棋子与开局</h3>
+          <p>双方各一枚，从左下角 / 右下角出发。两枚棋子可以站在同一格，互不阻挡。</p>
+          <p>双方各掷一颗骰子，点数相同则重掷。点数大的一方在「先手」和「选边」中二选一：选了先手，就由对方选择执左（左下角）或执右（右下角）；选了选边，就由对方先手。</p>
+          <h3>行动与封墙</h3>
+          <p>每回合二选一：向上下左右移动一格，或封一面长度为 1 的墙。墙对双方都阻挡。</p>
+          <p>墙位数量随棋盘变化（8×8 为 120 个、12×12 为 276 个、18×18 为 630 个），不设单人上限。任何一面墙落下后，双方都必须仍有一条通往终点的路，否则不允许放置。</p>
+          <h3>胜负规则</h3>
+          <p>走到第 1 行、并从上方无墙的一列越出棋盘，即为“到达”。</p>
+          <p><b>先手</b>到达时，若后手同样只差一手就能到达，则判平局。<b>后手</b>到达时，即使先手只差一手也能到达，也判后手胜利。</p>
+          <p class="note">简单说：先手必须领先两手才算赢，后手领先一手就能赢。</p>
+          <h3>计时与悔棋</h3>
+          <p>默认每步 30 秒，用尽后从本人 300 秒时间库扣除。时间库耗尽后：开启“超时代走”则按最短路自动走；关闭则超时判负。本地/人机可选“不限时”。</p>
+          <p>每方 3 次悔棋，需对方同意，撤销最近一手并回滚计时与墙。</p>
+        </div>
+        <div class="docBody" id="rulesAsync" hidden>
+          <h3>同时行动 · 规则说明</h3>
+          <p>没有先后手。双方每回合各自选定一个动作，一起结算。棋盘固定使用 10×12。</p>
+          <h3>行动方式</h3>
+          <p>每回合双方同时只做一件事：走一格、走两格、放一面墙、存一个行动点，或在第 1 行越线。走两格必须已经存有 1 点，存点最多 1 个。</p>
+          <p><b>人机：</b>你选执左或执右，电脑坐另一边，每回合同时行动。<br><b>同屏：</b>左方先选定，右方再选定，一起结算。<br><b>联机：</b>房主执左、加入者执右，服务器一起结算。</p>
+          <h3>墙与胜负</h3>
+          <p>墙只挡对方，不挡自己。不能把对方的路完全封死。两人放在同一位置的墙，谁都过不去。</p>
+          <p>只有自己越线才获胜。两人同一回合越线，判平局。</p>
+        </div>
       </div>
-      <div class="panelActions">
-        <button class="btn primary" id="rulesClose">知道了</button>
+      <div class="panelFoot">
+        <button class="btn primary" id="rulesClose" type="button">知道了</button>
       </div>
     </div>
   </div>
 
-  <!-- 设置 -->
-  <div class="overlay" id="settingsOverlay" hidden>
-    <div class="panel">
-      <h2>设置</h2>
-      <p class="sub">计时仅影响下一局；主题立即生效</p>
-      <div class="setting">
-        <label for="setMove">每步时间（秒）</label>
-        <input type="number" id="setMove" min="5" max="120" step="5" />
-      </div>
-      <div class="setting">
-        <label for="setBank">时间库（秒）</label>
-        <input type="number" id="setBank" min="0" max="900" step="30" />
-      </div>
-      <div class="setting">
-        <label for="setUndo">悔棋次数</label>
-        <input type="number" id="setUndo" min="0" max="10" step="1" />
-      </div>
-      <div class="themeSetting">
-        <label>主题</label>
-        <div class="themePicker" id="themePicker" role="group" aria-label="棋盘与棋子主题"></div>
-      </div>
-      <div class="panelActions">
-        <button class="btn ghost" id="settingsCancel">取消</button>
-        <button class="btn primary" id="settingsSave">保存</button>
-      </div>
-    </div>
-  </div>
+  <div class="overlay" id="settingsOverlay" hidden></div>
 
   <!-- 掉线 -->
   <div class="overlay" id="dropOverlay" hidden>
-    <div class="panel">
-      <div class="panelIcon">⚠️</div>
-      <h2>对手已断开</h2>
-      <p>
-        连接中断（<span id="dropCount">90</span> 秒内重连可继续，当前版本尚不支持自动重连）。<br />
-        你可以结束对局，或把当前局面封存下来。
-      </p>
-      <div class="panelActions">
-        <button class="btn ghost" id="dropEnd">结束（判对方负）</button>
-        <button class="btn primary" id="dropSave">封存对局</button>
+    <div class="panel modalCard" role="document">
+      <div class="panelHead"><div><h2>对手已断开</h2></div></div>
+      <div class="panelBody">
+        <p class="dialogMessage">连接中断（<span id="dropCount">90</span> 秒内重连可继续）。你可以结束对局，或把当前局面封存下来。</p>
+      </div>
+      <div class="panelFoot">
+        <button class="btn ghost dangerOutline" id="dropEnd" type="button">结束对局</button>
+        <button class="btn primary" id="dropSave" type="button">封存对局</button>
       </div>
     </div>
   </div>
 
   <!-- 封存 -->
   <div class="overlay" id="saveOverlay" hidden>
-    <div class="panel">
-      <h2>封存对局</h2>
-      <p class="sub">最多 3 个存档位，可在「棋谱与存档」中查看或导出</p>
-      <input id="saveName" class="roomInput" maxlength="40" spellcheck="false" />
-      <div class="panelActions">
-        <button class="btn ghost" id="saveCancel">取消</button>
-        <button class="btn primary" id="saveConfirm">保存</button>
+    <div class="panel modalCard" role="document">
+      <div class="panelHead"><div><h2>封存对局</h2><p class="sub">最多 3 个存档位，可在「棋谱与存档」中继续</p></div></div>
+      <div class="panelBody">
+        <input id="saveName" class="textInput" maxlength="40" spellcheck="false" placeholder="存档名称" />
       </div>
-    </div>
-  </div>
-
-  <!-- 对局记录 -->
-  <div class="overlay" id="slotsOverlay" hidden>
-    <div class="panel">
-      <h2>暂存续弈</h2>
-      <div id="slotList" class="slotList"></div>
-      <div class="panelActions">
-        <button class="btn ghost" id="slotsLibrary">棋谱与存档</button>
-        <button class="btn primary" id="slotsClose">关闭</button>
+      <div class="panelFoot">
+        <button class="btn ghost" id="saveCancel" type="button">取消</button>
+        <button class="btn primary" id="saveConfirm" type="button">保存</button>
       </div>
-    </div>
-  </div>
-
-  <!-- 本地双人结算：全屏左右分栏 -->
-  <div class="resultFull" id="resultFull" hidden>
-    <div class="rfHalf rfLeft" id="rfLeftHalf"><b id="rfLeft">你赢了</b></div>
-    <div class="rfHalf rfRight" id="rfRightHalf"><b id="rfRight">你输了</b></div>
-    <div class="rfActions">
-      <button class="btn primary" id="rfAgain">再来一局</button>
-      <button class="btn ghost" id="rfHome">返回主菜单</button>
     </div>
   </div>
 
   <!-- 暂停 -->
   <div class="overlay" id="pauseOverlay" hidden>
-    <div class="panel">
-      <div class="panelIcon">⏸️</div>
-      <h2>对局已暂停</h2>
-      <p class="sub" id="pauseDesc">棋盘已封存，双方都看不到；暂停时长不限。</p>
-      <div class="panelActions" id="pauseMainActions">
-        <button class="btn primary" id="pauseResume">继续对局</button>
-        <button class="btn ghost" id="pauseSave">暂存对局</button>
-        <button class="btn ghost" id="pauseExit">退出</button>
+    <div class="panel modalCard pauseCard" role="document">
+      <div class="panelHead centerHead">
+        <div class="headIcon" aria-hidden="true">⏸</div>
+        <h2>对局已暂停</h2>
+        <p class="sub" id="pauseDesc">棋盘已封存，暂停时长不限。</p>
       </div>
-      <div class="panelActions" id="pauseAnswer" hidden>
-        <button class="btn ghost" id="pauseDecline">拒绝</button>
-        <button class="btn primary" id="pauseAccept">同意继续</button>
+      <div class="panelFoot verticalFoot" id="pauseMainActions">
+        <button class="btn primary" id="pauseResume" type="button">继续对局</button>
+        <button class="btn ghost" id="pauseSave" type="button">暂存续弈</button>
+        <button class="btn ghost dangerText" id="pauseExit" type="button">退出对局</button>
+      </div>
+      <div class="panelFoot" id="pauseAnswer" hidden>
+        <button class="btn ghost" id="pauseDecline" type="button">拒绝</button>
+        <button class="btn primary" id="pauseAccept" type="button">同意继续</button>
       </div>
     </div>
   </div>
 
-  <!-- 悔棋确认 -->
+  <!-- 悔棋 / 再来一局 / 暂停请求确认 -->
   <div class="overlay" id="undoOverlay" hidden>
-    <div class="panel">
-      <div class="panelIcon">↩︎</div>
-      <h2>请求悔棋</h2>
-      <p id="undoDesc">撤销上一手？</p>
-      <div class="panelActions">
-        <button class="btn ghost" id="undoNo">拒绝</button>
-        <button class="btn primary" id="undoYes">同意</button>
+    <div class="panel modalCard" role="document">
+      <div class="panelHead centerHead">
+        <div class="headIcon" aria-hidden="true">↩</div>
+        <h2 id="undoTitle">请求确认</h2>
+      </div>
+      <div class="panelBody">
+        <p class="dialogMessage" id="undoDesc">撤销上一手？</p>
+      </div>
+      <div class="panelFoot">
+        <button class="btn ghost" id="undoNo" type="button">拒绝</button>
+        <button class="btn primary" id="undoYes" type="button">同意</button>
       </div>
     </div>
   </div>
 
-  <!-- 结算 -->
-  <div class="overlay" id="overlay" hidden>
-    <div class="panel">
-      <div class="panelIcon" id="panelIcon">🏁</div>
-      <h2 id="panelTitle">对局结束</h2>
-      <p id="panelDesc"></p>
-      <div class="panelActions">
-        <button class="btn ghost" id="toHome">返回主菜单</button>
-        <button class="btn primary" id="again">再来一局</button>
+  <!-- 本地双人分栏结算 -->
+  <div class="resultFull" id="resultFull" hidden>
+    <div class="rfHalf rfLeft" id="rfLeftHalf">
+      <span class="rfSideLabel" id="rfLeftSide">左方</span>
+      <b id="rfLeft">你赢了</b>
+      <span class="rfSub" id="rfLeftSub"></span>
+    </div>
+    <div class="rfHalf rfRight" id="rfRightHalf">
+      <span class="rfSideLabel" id="rfRightSide">右方</span>
+      <b id="rfRight">你输了</b>
+      <span class="rfSub" id="rfRightSub"></span>
+    </div>
+    <div class="resultBottomDock">
+      <div class="resultStatLine" id="rfStatLine"></div>
+      <div class="resultActionRow" id="rfExtraActions"></div>
+      <div class="resultActionRow mainActions">
+        <button class="btn ghost" id="rfHome" type="button">返回主菜单</button>
+        <button class="btn primary" id="rfAgain" type="button">再来一局</button>
       </div>
     </div>
+  </div>
+
+  <!-- 通用结算弹窗 -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="panel modalCard resultCard" role="document">
+      <div class="panelHead centerHead">
+        <div class="resultIcon" id="panelIcon" aria-hidden="true">🏁</div>
+        <h2 id="panelTitle">对局结束</h2>
+        <p class="sub" id="panelDesc"></p>
+      </div>
+      <div class="panelBody resultBody">
+        <div class="resultActionRow" id="resultExtraActions"></div>
+      </div>
+      <div class="panelFoot">
+        <button class="btn ghost" id="toHome" type="button">返回主菜单</button>
+        <button class="btn primary" id="again" type="button">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="gameMenuOverlay" hidden></div>
+  <div class="overlay glModal" id="libraryOverlay" hidden></div>
+  <div class="overlay" id="uiDialogOverlay" hidden></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 摸鱼遮挡：按 ~ / ` 切换成假 build log；再按恢复 -->
+  <div class="decoy" id="decoy" hidden>
+    <div class="decoyBar">
+      <span>build.log</span><span>dantengqi · main</span><span id="decoyClock">12:04:31</span>
+    </div>
+    <pre id="decoyLog">[12:04:30] run: pnpm run build
+[12:04:30] vite v5.4.2 building for production...
+[12:04:30] transforming...
+[12:04:30] ✓ 214 modules transformed.
+[12:04:30] rendering chunks...
+[12:04:31] dist/assets/index-B7f3a2.js   184.26 kB │ gzip:  61.02 kB
+[12:04:31] dist/assets/index-C1d9e8.css   12.48 kB │ gzip:   3.11 kB
+[12:04:31] ✓ built in 1.42s
+[12:04:31] run: node scripts/check.mjs
+[12:04:31] lint ................ ok
+[12:04:31] typecheck ............ ok
+[12:04:31] unit ................. 112 passed
+[12:04:31] done: 0 errors, 0 warnings
+[12:04:31] watching for changes...</pre>
   </div>
 
   <script type="module" src="./loader.js"></script>

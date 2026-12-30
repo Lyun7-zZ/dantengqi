@@ -1,0 +1,197 @@
+/**
+ * 共享 UI 外壳与交互逻辑门禁测试：
+ *   node tools/serve.js 5173 &
+ *   node tools/shell-check.mjs [baseUrl]
+ *
+ * 覆盖：
+ * - 弹窗栈返回（游戏菜单 → 设置/规则/棋谱库 → Esc/取消 回到游戏菜单）
+ * - 自定义确认弹窗覆盖在棋谱库/结果页之上，且 0 原生 confirm
+ * - 复盘只读不改 S.state 引用，单实例不叠加
+ * - 同时行动模式两级菜单、游戏内菜单、设置返回、棋谱库、历史复盘全部可用
+ * - 多视口下顶栏/棋盘/底栏不溢出屏幕
+ */
+
+import { spawn } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { resolve as pathResolve } from "node:path";
+
+const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const argvUrl = process.argv[2] || "";
+let BASE = "http://127.0.0.1:5173";
+if (argvUrl === "--file" || argvUrl.startsWith("file:")) {
+  const fp = argvUrl === "--file" ? (process.argv[3] || "dist/蛋疼棋.html") : argvUrl.replace(/^file:\/\//, "");
+  BASE = argvUrl.startsWith("file:") ? argvUrl : "file:///" + encodeURI(pathResolve(fp).replace(/\\/g, "/"));
+} else if (argvUrl) {
+  BASE = argvUrl.replace(/\/$/, "");
+}
+function modeUrl(mode) {
+  if (BASE.startsWith("file:")) return `${BASE}?play=${mode}&nodice=1`;
+  return `${BASE}/?play=${mode}&nodice=1`;
+}
+const PORT = 9510;
+const profile = mkdtempSync(join(tmpdir(), "shell-check-"));
+const proc = spawn(EDGE, [
+  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank",
+], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function findTarget() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+      const p = list.find((t) => t.type === "page");
+      if (p) return p;
+    } catch { /* retry */ }
+    await sleep(200);
+  }
+  throw new Error("no page target");
+}
+const target = await findTarget();
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((r) => { ws.onopen = r; });
+let seq = 0;
+const pending = new Map();
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+};
+const send = (method, params = {}) => new Promise((res) => {
+  const id = ++seq;
+  pending.set(id, res);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const ev = async (expression) => {
+  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+  return r.result?.result?.value;
+};
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok: !!ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? `  (${detail})` : ""}`);
+};
+async function clickCss(sel) {
+  const pt = await ev(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return null; const r=el.getBoundingClientRect(); if(!r.width || !r.height) return null; const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return {x:r.left+r.width/2,y:r.top+r.height/2,hitOk: !!(hit && (el===hit || el.contains(hit)))};})()`);
+  if (!pt) { check(`找到可点击元素 ${sel}`, false); return false; }
+  if (!pt.hitOk) check(`元素未被遮挡 ${sel}`, false);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: pt.x, y: pt.y, button: "none" });
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: pt.x, y: pt.y, button: "left", clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: pt.x, y: pt.y, button: "left", clickCount: 1 });
+  await sleep(90);
+  return true;
+}
+async function key(k) {
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k });
+  await sleep(90);
+}
+async function vp(width, height, mobile = false) {
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+  await sleep(220);
+}
+
+await send("Page.enable"); await send("Runtime.enable");
+
+try {
+  for (const mode of ["turn", "async"]) {
+    await vp(1440, 900);
+    await send("Page.navigate", { url: modeUrl(mode) });
+    for (let i = 0; i < 40; i++) { await sleep(150); if (await ev("!!window.__danteng").catch(() => false)) break; }
+    await ev("window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return false; }; true");
+
+    check(`[${mode}] 一级菜单只含开始游戏与功能入口`, (await ev("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
+    await clickCss("#menuStart");
+    check(`[${mode}] 点击开始游戏进入二级菜单`, (await ev("!document.getElementById('homeMain').hidden")) === true);
+    if (mode === "turn") {
+      // 验证规格卡片切换
+      await clickCss('#presetCards [data-preset="12x12"]');
+      check("[turn] 预设卡片切换为 12×12", (await ev("window.__danteng.boardCols===12 && window.__danteng.boardRows===12")) === true);
+    }
+    await clickCss("#menuLocal");
+    await sleep(300);
+    check(`[${mode}] 二级菜单点击玩家对战进入对局`, (await ev("window.__danteng.started && document.getElementById('homeOverlay').hidden")) === true);
+
+    // 多视口几何检查：顶栏、棋盘、底栏都在视口内
+    for (const [w, h] of [[375, 812], [768, 1024], [1440, 900]]) {
+      await vp(w, h, w < 600);
+      await sleep(180);
+      const g = await ev(`(()=>{const r=(s)=>{const b=document.querySelector(s).getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.right),Math.round(b.bottom)];};return {sw:document.documentElement.scrollWidth,iw:innerWidth,ih:innerHeight,top:r('#topbar'),board:r('#boardWrap'),bar:r('#actionbar')};})()`);
+      const ok = g.sw <= g.iw && g.top[2] <= g.iw && g.board[0] >= 0 && g.board[2] <= g.iw
+        && g.bar[3] <= g.ih + 1 && g.top[1] >= -1 && g.board[1] >= g.top[3] - 1;
+      check(`[${mode}] ${w}×${h} 顶/盘/底栏均在视口内且不重叠`, ok, JSON.stringify(g));
+    }
+    await vp(1440, 900);
+
+    // 游戏菜单 → 设置 → Esc 回到游戏菜单
+    await clickCss("#homeBtn");
+    check(`[${mode}] 对局中菜单打开游戏内菜单且不结束对局`,
+      (await ev("!document.getElementById('gameMenuOverlay').hidden && window.__danteng.started")) === true);
+    await clickCss('[data-gm="settings"]');
+    check(`[${mode}] 游戏菜单可打开设置且弹窗高于菜单`,
+      (await ev("!document.getElementById('settingsOverlay').hidden && Number(document.getElementById('settingsOverlay').style.zIndex) > Number(document.getElementById('gameMenuOverlay').style.zIndex)")) === true);
+    await key("Escape");
+    check(`[${mode}] Esc 关闭设置后自动回到游戏菜单`,
+      (await ev("document.getElementById('settingsOverlay').hidden && !document.getElementById('gameMenuOverlay').hidden")) === true);
+
+    // 规则返回
+    await clickCss('[data-gm="rules"]');
+    check(`[${mode}] 游戏菜单可打开规则`, (await ev("!document.getElementById('rulesOverlay').hidden")) === true);
+    await key("Escape");
+    check(`[${mode}] Esc 关闭规则后回到游戏菜单`, (await ev("!document.getElementById('gameMenuOverlay').hidden")) === true);
+
+    // 棋谱库与顶部弹窗不被遮挡
+    await clickCss('[data-gm="library"]');
+    check(`[${mode}] 游戏菜单可打开棋谱与存档`, (await ev("!!document.querySelector('.glModal:not([hidden])')")) === true);
+    // 直接在外部设 hidden 关闭库（兼容旧调用方式），栈必须自动同步解除 inert
+    await ev("document.querySelectorAll('.glModal').forEach(m=>m.hidden=true); true");
+    await sleep(80);
+    await clickCss('[data-gm="resume"]');
+    check(`[${mode}] 继续对局后菜单关闭、暂停解除`,
+      (await ev("document.getElementById('gameMenuOverlay').hidden && window.__danteng.paused===false")) === true);
+
+    // 棋盘内复盘：不修改 S.state，单实例
+    const sameRef = await ev(`(()=>{const g=window.__danteng; const orig=g.state; window.__origStateRef=orig; window.__gl.openReplay(window.__danteng.recorder || {states:g.history.map(h=>h.state)}); return true;})()`);
+    await sleep(200);
+    await ev("document.getElementById('replayBar')?.querySelector('[data-rp=\"last\"]')?.click(); true");
+    await sleep(120);
+    check(`[${mode}] 复盘层唯一且覆盖当前棋盘`,
+      (await ev("!document.getElementById('replayBar').hidden && document.querySelectorAll('#replayBar').length===1")) === true);
+    check(`[${mode}] 复盘不修改实时状态 S.state`,
+      (await ev("window.__danteng.state === window.__origStateRef && window.__danteng.replayMode === true")) === true);
+    await clickCss('[data-rp="close"]');
+    check(`[${mode}] 退出复盘恢复原状态`, (await ev("document.getElementById('replayBar').hidden && window.__danteng.replayMode === false")) === true);
+    if (await ev("!document.getElementById('gameMenuOverlay').hidden")) {
+      await clickCss('[data-gm="resume"]');
+    }
+
+    // 棋谱库上打开输入框：确认弹窗必须在库之上
+    await ev("window.__gl.openLibrary('positions'); true");
+    await sleep(120);
+    await clickCss("#glSavePos");
+    await sleep(120);
+    if (mode === "turn") {
+      check(`[${mode}] 棋谱库内保存局面的输入框不被库遮挡`,
+        (await ev("!document.getElementById('uiDialogOverlay').hidden && Number(document.getElementById('uiDialogOverlay').style.zIndex) > Number(document.getElementById('libraryOverlay').style.zIndex)")) === true);
+      await clickCss("#uiDialogCancel");
+      check(`[${mode}] 取消输入后返回棋谱库`,
+        (await ev("document.getElementById('uiDialogOverlay').hidden && !document.getElementById('libraryOverlay').hidden")) === true);
+    }
+    await ev("document.querySelectorAll('.glModal').forEach(m=>m.hidden=true); true");
+    await sleep(80);
+    check(`[${mode}] 全程未触发原生 window.confirm`, (await ev("window.__nativeConfirm")) === 0);
+  }
+} catch (e) {
+  check("执行过程无异常", false, e.message);
+} finally {
+  ws.close();
+  proc.kill();
+}
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} 通过`);
+if (failed.length) process.exitCode = 1;

@@ -19,6 +19,15 @@ import {
   loadSlots, saveSlot, deleteSlot, defaultSlotName, slotFileName, MAX_SLOTS,
 } from "./src/storage.js";
 
+import { uiModal } from "./src/ui/modal.js";
+import { uiToast, uiToastClear } from "./src/ui/toast.js";
+import { uiDom, uiBtn, uiClear, uiModeName, uiReasonLabel, uiFmtDate } from "./src/ui/dom.js";
+import {
+  uiConfirm, uiPrompt, uiOpenSettings, uiOpenRules, uiOpenLibrary,
+  uiOpenGameMenu, uiCloseGameMenu, uiSetHomeLevel, uiHomeLevelState, uiFitBoard, uiBindDialogs,
+} from "./src/ui/components.js";
+
+
 document.documentElement.dataset.play = "async";
 
 const CELL_W = 10;          // 每列宽度（%）
@@ -41,6 +50,7 @@ const startOpts = el("startOpts");
 if (startOpts) startOpts.hidden = true;
 const restartBtn = el("restart");
 const overlay = el("overlay");
+const resultFull = el("resultFull");
 const homeOverlay = el("homeOverlay");
 const homeMain = el("homeMain");
 const homeAI = el("homeAI");
@@ -162,6 +172,10 @@ const cellKey = (c, r) => `${c},${r}`;
 
 /* ---------------------------------------------------------------- 构建 */
 
+function viewState() {
+  return S.replay ? S.replay.states[S.replay.idx] : S.state;
+}
+
 function buildBoard() {
   cellsEl.innerHTML = "";
   wallsEl.innerHTML = "";
@@ -170,6 +184,8 @@ function buildBoard() {
   cellEls.clear();
   slotEls.clear();
   colLabelEls.clear();
+  boardWrap.style.setProperty("--cols", COLS);
+  boardWrap.style.setProperty("--rows", ROWS);
 
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
@@ -255,6 +271,7 @@ function buildBoard() {
   for (let p = 0; p < 2; p++) {
     const d = document.createElement("div");
     d.className = `piece p${p}`;
+    d.innerHTML = `<span class="piece-mark" aria-hidden="true">${p === 0 ? "○" : "◆"}</span>`;
     piecesEl.appendChild(d);
     pieceEls.push(d);
   }
@@ -280,16 +297,17 @@ function buildBoard() {
   setPreview({ type: "exit" }, "越线");
 });
   piecesEl.appendChild(exitBadge);
+  uiFitBoard(viewState);
 }
 
 function paint(opts) {
-  const st = S.state;
+  const st = viewState();
   const seat = st ? activeSeat() : 0;
   const keepMotion = motionUntil > performance.now();
   const hold = opts?.hold instanceof Set ? opts.hold : null;
 
   for (const [, d] of cellEls) d.classList.remove("move-target", "move-target-far", "move-via", "preview", "p1", "exit-cell");
-  for (const [, d] of slotEls) d.classList.remove("preview", "invalid", "p1", "owner0", "owner1");
+  for (const [, d] of slotEls) { d.classList.remove("preview", "invalid", "p1", "owner0", "owner1", "replay-owner0", "replay-owner1"); d.querySelector(".wallStep")?.remove(); }
   if (!keepMotion) {
     for (const el of pieceEls) el.classList.remove("act-land", "act-bump", "act-exit", "act-store");
     for (const [, d] of slotEls) d.classList.remove("arrive", "reject");
@@ -324,6 +342,21 @@ function paint(opts) {
   const same = a.c === b.c && a.r === b.r;
   pieceEls[0].classList.toggle("shift-left", same);
   pieceEls[1].classList.toggle("shift-right", same);
+
+  if (S.replayMode) {
+    metaEl.textContent = `复盘 · 第 ${S.replay.idx} / ${S.replay.states.length - 1} 回合`;
+    statusEl.textContent = `正在查看第 ${S.replay.idx} 回合后的局面`;
+    confirmBtn.disabled = true;
+    cancelBtn.disabled = true;
+    undoBtn.disabled = true;
+    resignBtn.hidden = true;
+    pauseBtn.hidden = true;
+    if (storeBtn) storeBtn.hidden = true;
+    const chip = document.getElementById("turnChip");
+    if (chip) { chip.textContent = "复盘模式"; chip.classList.remove("p1"); }
+    thinkingEl.hidden = true;
+    return;
+  }
 
   if (!S.started) {
     paintLobby();
@@ -419,6 +452,12 @@ function paint(opts) {
     && S.preview.action.type === "move"
     && S.preview.action.dirs?.length === 1
     && st.bank[seat] > 0;
+  const chip = document.getElementById("turnChip");
+  if (chip) {
+    const s0 = S.locked[0] && S.locked[1] ? 0 : (S.inputSeat ?? 0);
+    chip.classList.toggle("p1", s0 === 1);
+    chip.textContent = S.gameOver ? "对局结束" : (S.mode === "online" ? (s0 === S.mySeat ? "● 你的行动" : "● 对方行动") : (s0 === 0 ? "● 左方行动" : "● 右方行动"));
+  }
   statusEl.textContent = S.locked[seat]
     ? waiting
     : (extending
@@ -859,8 +898,9 @@ function undo() {
     const last = S.history[S.history.length - 1];
     S.pendingUndo = { last, requester: p };
     S.undoOverlayOpen = true;
-    undoDesc.textContent = `撤销上一回合「${last.label}」？\n（本方可悔 ${S.undoLeft[p]} 次）`;
-    undoOverlay.hidden = false;
+    document.getElementById("undoTitle").textContent = "请求悔棋";
+    undoDesc.textContent = `撤销上一回合？（本方可悔 ${S.undoLeft[p]} 次）`;
+    uiModal.open(undoOverlay, { id: "undoPrompt", closable: false });
   } catch (e) {
     toast("悔棋失败：" + e.message, true);
   }
@@ -870,6 +910,7 @@ function finishUndo(agree) {
   const req = S.pendingUndo;
   S.pendingUndo = null;
   S.undoOverlayOpen = false;
+  uiModal.closeById("undoPrompt", "answer");
   undoOverlay.hidden = true;
   if (!agree || !req) return;
 
@@ -895,43 +936,47 @@ function finishUndo(agree) {
 
 function showResult() {
   const st = S.state;
+  if (!st) return;
+  uiToastClear();
+  uiModal.closeAll("result");
+  overlay.classList.remove("resultScreen");
   if (st.winner === "draw") {
     panelIcon.textContent = "🤝";
     panelTitle.textContent = "平局";
-    panelDesc.textContent = "两人在同一回合越线。";
+    panelDesc.textContent = `两人在同一回合越线。共 ${st.plies} 手，封墙 ${st.wallsPlaced} 面。`;
   } else {
-    panelIcon.textContent = "🏁";
-    if (S.mode === "online") {
-      panelTitle.textContent = st.winner === S.mySeat ? "你赢了" : "你输了";
-    } else {
-      if (S.aiSeat !== null) {
-      panelTitle.textContent = st.winner === 1 - S.aiSeat ? "你赢了" : "你输了";
-    } else {
-      panelTitle.textContent = st.winner === 0 ? "左方获胜" : "右方获胜";
-    }
-    }
+    panelIcon.textContent = "🏆";
+    if (S.mode === "online") panelTitle.textContent = st.winner === S.mySeat ? "你赢了" : "你输了";
+    else if (S.aiSeat !== null) panelTitle.textContent = st.winner === 1 - S.aiSeat ? "你赢了" : "你输了";
+    else panelTitle.textContent = st.winner === 0 ? "左方获胜" : "右方获胜";
     const loser = 1 - st.winner;
     panelDesc.textContent = S.endReason === "resign"
       ? `认输结束。共 ${st.plies} 手，封墙 ${st.wallsPlaced} 面。`
       : `对手距终点还剩 ${distanceOf(st, loser)} 步。共 ${st.plies} 手，封墙 ${st.wallsPlaced} 面。`;
   }
+  const extra = document.getElementById("resultExtraActions");
+  if (extra) {
+    uiClear(extra);
+    extra.append(
+      uiDom("div", { class: "resultActionRow" },
+        uiBtn("复盘本局", "primary sm", () => enterHistoryReplay("result"), { id: "resultReplay" }),
+        uiBtn("棋谱与存档", "ghost sm", () => openLibrary("games"), { id: "resultLibrary" }),
+      ),
+    );
+  }
   overlay.hidden = false;
   overlay.classList.add("resultScreen");
+  uiModal.open(overlay, { id: "resultModal", closable: false });
 }
 
 /* ---------------------------------------------------------------- 其他 */
 
 function overlaysOpen() {
-  return !homeOverlay.hidden || !overlay.hidden || !undoOverlay.hidden
-    || !rulesOverlay.hidden || !settingsOverlay.hidden;
+  return uiModal.anyOpen() || !homeOverlay.hidden || S.replayMode || !pauseOverlay.hidden;
 }
 
 function toast(msg, isError = false) {
-  toastEl.textContent = msg;
-  toastEl.classList.toggle("error", isError);
-  toastEl.classList.add("show");
-  clearTimeout(S.toastTimer);
-  S.toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  uiToast(msg, isError);
 }
 
 const SETTINGS_KEY = "danteng.settings.v1";
@@ -979,21 +1024,39 @@ function newGame(announce = false) {
   S.pendingUndo = null;
   S.undoOverlayOpen = false;
   S.lastTs = performance.now();
+  uiModal.closeAll("newGame");
   overlay.hidden = true;
   undoOverlay.hidden = true;
+  resultFull.hidden = true;
+  boardWrap.hidden = false;
+  disarmResign();
   paint();
   if (announce) toast("已重新开始");
 }
 
 /** 从主菜单开局。 */
+function leaveHomeView() {
+  homeOverlay.hidden = true;
+  document.body.classList.remove("inHome");
+  boardWrap.hidden = false;
+  S.homeReturnAvailable = false;
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = true;
+}
+
 function startGame(mode) {
   if (window.__dantengHandoff?.("async", mode)) return;
+  uiModal.closeAll("start");
+  uiToastClear();
+  leaveHomeView();
   diceGen++;
   S.pendingMode = mode;
   S.mode = mode;
   S.aiPerson = mode === "local" ? null : 1;
+  startOpts.hidden = true;
 
   if (NO_DICE) {
+    if (S.aiPerson !== null) { S.aiSeat = 1; S.firstSeat = 0; S.started = true; newGame(); S.started = true; ensureAILock(); paint(); return; }
     finishDice(0, 0, 0);
     return;
   }
@@ -1002,24 +1065,24 @@ function startGame(mode) {
     openAiSide();
     return;
   }
-
+  // 同屏双人：无先后手，直接进入双方轮流输入的同时结算
   startLocalMatch();
 }
 
-/** 同屏双人没有先后手。左方先输入，只是因为共用一块屏幕。 */
 function startLocalMatch() {
+  uiModal.closeAll("start");
   S.aiSeat = null;
   S.firstSeat = 0;
   S.started = true;
   diceOverlay.hidden = true;
   renderChoices([]);
-  homeOverlay.hidden = true;
-  homeMain.hidden = false;
-  homeAI.hidden = true;
+  leaveHomeView();
   newGame();
+  S.started = true;
   S.lastTs = performance.now();
+  ensureAILock();
   paint();
-  toast("没有先后手。左方先选定，右方再选定，然后一起结算");
+  toast("同时行动：左方先选定，右方再选定，然后一起结算");
 }
 
 function personNames() {
@@ -1082,15 +1145,18 @@ function rollDice() {
 /** 异步人机没有先后手：人选题边，电脑坐另一边。 */
 function openAiSide() {
   diceGen++;
-  diceOverlay.hidden = false;
+  leaveHomeView();
+  uiModal.open(diceOverlay, { id: "dice", closable: false });
+  const cd = document.getElementById("diceCancel");
+  if (cd) cd.hidden = false;
   if (diceTitle) diceTitle.textContent = "选择执子方向";
-  if (diceSub) diceSub.textContent = "异步人机没有先后手。你选一边，电脑坐另一边，然后同时行动。";
+  if (diceSub) diceSub.textContent = "双方同时行动：你选一边，电脑坐另一边";
   diceNameEls[0].textContent = "左";
   diceNameEls[1].textContent = "右";
   diceEls[0].textContent = "A";
   diceEls[1].textContent = "J";
   for (const d of diceEls) d.classList.remove("rolling", "win");
-  diceDesc.textContent = "执左从 A-12 出发，执右从 J-12 出发。";
+  diceDesc.textContent = "执左从左下角出发，执右从右下角出发。";
   renderChoices([
     { label: "执左（A-12）", side: 0, primary: true, onClick: () => finishAiSide(0) },
     { label: "执右（J-12）", side: 1, onClick: () => finishAiSide(1) },
@@ -1098,15 +1164,15 @@ function openAiSide() {
 }
 
 function finishAiSide(humanSide) {
+  uiModal.closeAll("start");
   S.aiSeat = 1 - humanSide;
   S.firstSeat = humanSide;
   S.started = true;
   diceOverlay.hidden = true;
   renderChoices([]);
-  homeOverlay.hidden = true;
-  homeMain.hidden = false;
-  homeAI.hidden = true;
+  leaveHomeView();
   newGame();
+  S.started = true;
   S.lastTs = performance.now();
   ensureAILock();
   paint();
@@ -1172,18 +1238,15 @@ function finishDice(side, sidePicker, firstPerson) {
   const seatOfPerson = [0, 0];
   seatOfPerson[sidePicker] = side;
   seatOfPerson[1 - sidePicker] = 1 - side;
-
   S.aiSeat = S.aiPerson === null ? null : seatOfPerson[S.aiPerson];
   S.firstSeat = seatOfPerson[firstPerson];
   S.started = true;
-
+  uiModal.closeAll("start");
   diceOverlay.hidden = true;
   renderChoices([]);
-  homeOverlay.hidden = true;
-  homeMain.hidden = false;
-  homeAI.hidden = true;
-
+  leaveHomeView();
   newGame();
+  S.started = true;
   S.lastTs = performance.now();
   ensureAILock();
   paint();
@@ -1193,63 +1256,171 @@ function finishDice(side, sidePicker, firstPerson) {
   toast(`${firstWho}选边完成，双方同时行动`);
 }
 
+/* ---------------------------------------------------------------- 主菜单 / 对局菜单 / 设置规则 */
+
+function homeLabels() {
+  return {
+    root: "同时行动 · 各自选定后一起结算",
+    start: "选择一种对战方式（10×12 棋盘）",
+    ai: "选择电脑难度（同时行动）",
+  };
+}
+
+function setHomeSizeVisibility() {
+  uiSetHomeLevel(uiHomeLevelState(), { labels: homeLabels(), showSize: false });
+}
+
+function closeGameMenuState() {
+  if (S.mode !== "online" && !S.gameOver) {
+    S.paused = false;
+    S.lastTs = performance.now();
+    S.turnStartedAt = performance.now();
+    ensureAILock();
+  }
+  paint();
+}
+
+async function handleGameMenuAction(action) {
+  if (action === "resume") { closeGameMenu(); return; }
+  if (action === "settings") { openSettings(true); return; }
+  if (action === "rules") { openRules(true); return; }
+  if (action === "library") { openLibrary("games"); return; }
+  if (action === "replay") { enterHistoryReplay("gameMenu"); return; }
+  if (action === "restart") {
+    if (S.mode === "online") { toast("联机对局请返回房间重新开始", true); return; }
+    closeGameMenu();
+    if (await uiConfirm("确定重新开始当前对局？", { title: "重新开始" })) {
+      S.started = true;
+      leaveHomeView();
+      newGame(true);
+      S.started = true;
+      ensureAILock();
+      S.lastTs = performance.now();
+    }
+    return;
+  }
+  if (action === "home") {
+    if (S.mode === "online" && S.started && !S.gameOver) {
+      if (!await uiConfirm("返回主菜单将认输并离开对局，确定？", { title: "返回主菜单", okText: "认输并返回", danger: true })) return;
+      NET.client?.send({ t: "resign" });
+      uiModal.closeAll("home");
+      setTimeout(() => { stopNet(); goHome(); }, 300);
+      return;
+    }
+    openHomeFromGame();
+  }
+}
+
+function openGameMenu() {
+  if (!uiModal.isOpen("gameMenu") && S.mode !== "online" && !S.gameOver) S.paused = true;
+  S.preview = null;
+  const st = viewState();
+  const info = `${S.mode === "local" ? "同时行动 · 同屏" : S.mode === "online" ? "同时行动 · 联机" : "同时行动 · 人机"} · 第 ${(st?.plies ?? 0) + 1} 回合 · 墙 ${st?.wallsPlaced ?? 0}`;
+  uiOpenGameMenu({ info, onAction: handleGameMenuAction });
+  paint();
+}
+
+function hideGameMenu() {
+  uiCloseGameMenu("hide");
+  const ov = document.getElementById("gameMenuOverlay");
+  if (ov) ov.hidden = true;
+}
+
+function closeGameMenu() {
+  uiCloseGameMenu("resume");
+  const ov = document.getElementById("gameMenuOverlay");
+  if (ov) ov.hidden = true;
+  closeGameMenuState();
+}
+
+function showHomeBase() {
+  uiModal.closeAll("home");
+  hideGameMenu();
+  homeOverlay.hidden = false;
+  document.body.classList.add("inHome");
+  uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
+  paintHomeFine();
+  paint();
+}
+
+function openHomeFromGame() {
+  if (!S.started || S.gameOver) { goHome(); return; }
+  showHomeBase();
+  S.homeReturnAvailable = true;
+  S.paused = true;
+  S.preview = null;
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = false;
+}
+
+function returnToGameFromHome() {
+  if (!S.homeReturnAvailable) return;
+  S.homeReturnAvailable = false;
+  homeOverlay.hidden = true;
+  document.body.classList.remove("inHome");
+  const back = document.getElementById("homeBackBtn");
+  if (back) back.hidden = true;
+  S.paused = false;
+  S.lastTs = performance.now();
+  if (S.started && !S.gameOver) openGameMenu();
+  else paint();
+}
+
 function goHome() {
   diceGen++;
   closeDrop();
   clearTimeout(S.handshakeTimer);
   stopNet();
   S.started = false;
+  S.gameOver = false;
+  S.paused = false;
   S.preview = null;
+  S.homeReturnAvailable = false;
+  boardWrap.hidden = false;
   overlay.hidden = true;
+  resultFull.hidden = true;
   overlay.classList.remove("resultScreen");
-  undoOverlay.hidden = true;
-  rulesOverlay.hidden = true;
-  settingsOverlay.hidden = true;
-  diceOverlay.hidden = true;
-  homeOverlay.hidden = false;
-  homeMain.hidden = false;
-  homeAI.hidden = true;
-  homeCommon.hidden = false;
-  paintHomeFine();
-  paint();
+  uiModal.closeAll("home");
+  showHomeBase();
 }
 
-function openRules() {
-  rulesOverlay.hidden = false;
-}
+function openRules() { uiOpenRules("async"); }
+function closeRules() { uiModal.closeById("rules", "close"); }
 
 function openSettings() {
-  setMove.value = S.settings.perMove;
-  setBank.value = S.settings.bank;
-  setUndo.value = S.settings.undoLimit;
-  settingsOverlay.hidden = false;
+  uiOpenSettings({
+    settings: S.settings,
+    onSave(next) {
+      S.settings = next;
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S.settings)); } catch { /* ignore */ }
+      paintHomeFine();
+      paint();
+      toast("设置已保存，下一局生效");
+    },
+  });
 }
+function closeSettings() { uiModal.closeById("settings", "close"); }
 
-function saveSettings() {
-  S.settings = {
-    perMove: clamp(setMove.value, 5, 120),
-    bank: clamp(setBank.value, 0, 900),
-    undoLimit: clamp(setUndo.value, 0, 10),
-  };
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(S.settings));
-  } catch { /* 隐私模式下忽略 */ }
-  settingsOverlay.hidden = true;
-  paintHomeFine();
-  toast("设置已保存，下一局生效");
+function stepHomeBack() {
+  const lv = uiHomeLevelState();
+  if (lv === "ai") { uiSetHomeLevel("start", { labels: homeLabels(), showSize: false }); return true; }
+  if (lv === "start") { uiSetHomeLevel("root", { labels: homeLabels(), showSize: false }); return true; }
+  return false;
 }
 
 confirmBtn.addEventListener("click", commit);
 cancelBtn.addEventListener("click", clearPreview);
 undoBtn.addEventListener("click", undo);
 storeBtn.addEventListener("click", () => {
-  if (S.gameOver || !S.started || S.locked[activeSeat()]) return;
+  if (S.gameOver || !S.started || S.paused || S.replayMode || S.locked[activeSeat()]) return;
   setPreview({ type: "store" }, "存点");
   commit();
 });
 undoYes.addEventListener("click", () => {
   if (S.mode === "online") {
+    uiModal.closeById("undoPrompt", "answer");
     undoOverlay.hidden = true;
+    S.undoOverlayOpen = false;
     const op = S.prompt === "rematch" ? "rematch" : S.prompt === "pause" ? "pause" : "undo";
     NET.client?.send({ t: op, op: "accept" });
     S.prompt = null;
@@ -1259,7 +1430,9 @@ undoYes.addEventListener("click", () => {
 });
 undoNo.addEventListener("click", () => {
   if (S.mode === "online") {
+    uiModal.closeById("undoPrompt", "answer");
     undoOverlay.hidden = true;
+    S.undoOverlayOpen = false;
     const op = S.prompt === "rematch" ? "rematch" : S.prompt === "pause" ? "pause" : "undo";
     NET.client?.send({ t: op, op: "decline" });
     S.prompt = null;
@@ -1268,59 +1441,61 @@ undoNo.addEventListener("click", () => {
   finishUndo(false);
 });
 
+el("menuStart").addEventListener("click", () => uiSetHomeLevel("start", { labels: homeLabels(), showSize: false }));
+el("menuStartBack").addEventListener("click", () => uiSetHomeLevel("root", { labels: homeLabels(), showSize: false }));
+el("homeLevelBack")?.addEventListener("click", () => { if (!stepHomeBack() && S.homeReturnAvailable) returnToGameFromHome(); });
 el("menuLocal").addEventListener("click", () => startGame("local"));
-el("menuAI").addEventListener("click", () => {
-  homeMain.hidden = true;
-  homeAI.hidden = false;
-  homeCommon.hidden = true;
-});
-el("aiBack").addEventListener("click", () => {
-  homeAI.hidden = true;
-  homeMain.hidden = false;
-  homeCommon.hidden = false;
-});
+el("menuAI").addEventListener("click", () => uiSetHomeLevel("ai", { labels: homeLabels(), showSize: false }));
+el("aiBack").addEventListener("click", () => uiSetHomeLevel("start", { labels: homeLabels(), showSize: false }));
 homeAI.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-level]");
   if (btn) startGame(btn.dataset.level);
 });
 el("menuNet").addEventListener("click", () => {
   if (window.__dantengHandoff?.("async", "net")) return;
-  homeOverlay.hidden = true;
+  leaveHomeView();
   openNet();
 });
-el("netBack").addEventListener("click", () => { netOverlay.hidden = true; homeOverlay.hidden = false; });
+el("netBack").addEventListener("click", () => { uiModal.closeById("net"); netOverlay.hidden = true; });
+el("netCloseX")?.addEventListener("click", () => { if (!netRoom.hidden) stopNet(); uiModal.closeById("net"); netOverlay.hidden = true; });
 el("netCreate").addEventListener("click", createRoom);
 el("netJoinBtn").addEventListener("click", () => { netMain.hidden = true; netJoin.hidden = false; roomInput.focus(); });
 el("joinGo").addEventListener("click", joinRoom);
+el("roomInput").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom(); });
+el("joinBack").addEventListener("click", () => { netJoin.hidden = true; netMain.hidden = false; });
+el("cancelRoom").addEventListener("click", () => { stopNet(); uiModal.closeById("net"); netOverlay.hidden = true; goHome(); });
 el("copyRoom").addEventListener("click", copyRoomLink);
-el("cancelRoom").addEventListener("click", () => { stopNet(); netOverlay.hidden = true; homeOverlay.hidden = false; });
-el("menuRules").addEventListener("click", openRules);
-el("menuSlots").addEventListener("click", openSlots);
-el("slotsClose").addEventListener("click", () => { slotsOverlay.hidden = true; });
-el("saveCancel").addEventListener("click", () => { saveOverlay.hidden = true; });
+el("menuRules").addEventListener("click", () => openRules());
+el("menuSlots").addEventListener("click", () => openLibrary("games"));
+el("topLibBtn")?.addEventListener("click", () => openLibrary("games"));
+el("slotsClose")?.addEventListener("click", () => { uiModal.closeById("slots"); slotsOverlay.hidden = true; });
+el("slotsLibrary")?.addEventListener("click", () => { uiModal.closeById("slots"); slotsOverlay.hidden = true; openLibrary("games"); });
+el("saveCancel").addEventListener("click", () => { uiModal.closeById("saveSlot"); saveOverlay.hidden = true; });
 el("saveConfirm").addEventListener("click", confirmSave);
 el("dropSave").addEventListener("click", openSaveDialog);
 el("dropEnd").addEventListener("click", () => { closeDrop(); endOnlineGame({ winner: 1 - S.mySeat }); });
-el("menuSettings").addEventListener("click", openSettings);
-rulesBtn.addEventListener("click", openRules);
+el("menuSettings").addEventListener("click", () => openSettings());
+rulesBtn.addEventListener("click", () => openRules());
 el("homeBtn").addEventListener("click", () => {
-  if (S.state && S.state.plies > 0 && !S.gameOver && !window.confirm("返回主菜单将放弃当前对局，确定？")) return;
-  goHome();
+  if (S.replayMode) return;
+  if (S.started) openGameMenu();
+  else goHome();
 });
-rulesClose.addEventListener("click", () => { rulesOverlay.hidden = true; });
-settingsSave.addEventListener("click", saveSettings);
-settingsCancel.addEventListener("click", () => { settingsOverlay.hidden = true; });
-toHomeBtn.addEventListener("click", goHome);
+document.getElementById("homeBackBtn")?.addEventListener("click", returnToGameFromHome);
+toHomeBtn.addEventListener("click", () => { uiModal.closeAll("home"); goHome(); });
+el("rfAgain")?.addEventListener("click", () => { uiModal.closeAll("again"); againBtn.click(); });
+el("rfHome")?.addEventListener("click", () => { uiModal.closeAll("home"); goHome(); });
+el("diceCancel")?.addEventListener("click", () => { uiModal.closeById("dice"); diceOverlay.hidden = true; goHome(); });
 
-restartBtn.addEventListener("click", () => {
-  if (S.state && S.state.plies > 0 && !window.confirm("当前对局还没结束，确定重新开始？")) return;
-  S.started = true;
-  newGame(true);
-  ensureAILock();
-  S.lastTs = performance.now();
+restartBtn.addEventListener("click", async () => {
+  if (S.state && S.state.plies > 0 && S.started && !S.gameOver) {
+    if (!await uiConfirm("当前对局还没结束，确定重新开始？", { title: "重新开始" })) return;
+  }
+  startGame(S.mode);
 });
+
 pauseBtn.addEventListener("click", () => {
-  if (!S.started || S.gameOver || S.paused) return;
+  if (!S.started || S.gameOver || S.paused || S.replayMode) return;
   if (S.mode === "online") {
     NET.client?.send({ t: "pause", op: "request" });
     toast("已请求暂停，等待对方同意");
@@ -1340,10 +1515,11 @@ pauseResumeBtn.addEventListener("click", () => {
 
 pauseSaveBtn.addEventListener("click", savePausedGame);
 
-pauseExitBtn.addEventListener("click", () => {
-  if (!window.confirm("退出后本局结束，确定？")) return;
+pauseExitBtn.addEventListener("click", async () => {
+  if (!await uiConfirm("退出后本局将结束，确定退出？", { title: "退出对局", okText: "退出", danger: true })) return;
   if (S.mode === "online") {
     NET.client?.send({ t: "resign" });
+    uiModal.closeAll("home");
     setTimeout(() => { stopNet(); goHome(); }, 300);
     return;
   }
@@ -1362,37 +1538,44 @@ pauseDeclineBtn.addEventListener("click", () => {
   pauseDesc.textContent = "已拒绝对方继续，对局保持暂停。";
 });
 
-let resignArmedAt = 0;
+function disarmResign() {
+  S.resignArmedAt = 0;
+  resignBtn.classList.remove("armed");
+  resignBtn.textContent = "认输";
+}
+
 resignBtn.addEventListener("click", () => {
-  if (!S.started || S.gameOver) return;
-  if (Date.now() - resignArmedAt > 3000) {
-    resignArmedAt = Date.now();
-    toast("再点一次确认认输", true);
+  if (!S.started || S.gameOver || S.replayMode) return;
+  if (!S.resignArmedAt || Date.now() - S.resignArmedAt > 3000) {
+    S.resignArmedAt = Date.now();
+    resignBtn.classList.add("armed");
+    resignBtn.textContent = "再点确认认输";
+    toast("3 秒内再点一次「确认认输」以结束本局", true);
     return;
   }
-
+  disarmResign();
   S.endReason = "resign";
-
   if (S.mode === "online") {
-    if (!NET.client) return;
-    NET.client.send({ t: "resign" });
+    if (NET.client) NET.client.send({ t: "resign" });
     return;
   }
-
-  // 人机：认输的是人类；本地：认输的是当前行棋方
   const loser = S.aiSeat !== null ? 1 - S.aiSeat : activeSeat();
   endLocalGame(1 - loser);
 });
 
 againBtn.addEventListener("click", () => {
+  uiModal.closeById("resultModal", "again");
   if (S.mode === "online") {
     if (!NET.client) return;
     NET.client.send({ t: "rematch", op: "request" });
     toast("已请求再来一局，等待对方同意");
     return;
   }
+  uiModal.closeAll("again");
+  leaveHomeView();
   S.started = true;
   newGame(true);
+  S.started = true;
   ensureAILock();
   S.lastTs = performance.now();
 });
@@ -1400,13 +1583,31 @@ boardEl.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   clearPreview();
 });
+
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    if (!rulesOverlay.hidden) { rulesOverlay.hidden = true; return; }
-    if (!settingsOverlay.hidden) { settingsOverlay.hidden = true; return; }
-    clearPreview();
+  const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable;
+  if (e.code === "Backquote" && !typing) {
+    const d = document.getElementById("decoy");
+    if (d) { e.preventDefault(); d.hidden = !d.hidden; }
+    return;
   }
-  if (e.key === "Enter" && S.preview && S.preview.valid) commit();
+  if (!homeOverlay.hidden) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (!stepHomeBack() && S.homeReturnAvailable) returnToGameFromHome();
+    }
+    return;
+  }
+  if (S.replayMode) {
+    if (uiModal.anyOpen()) return;
+    if (e.key === "Escape") { e.preventDefault(); exitReplay(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepReplay(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stepReplay(1); }
+    return;
+  }
+  if (uiModal.anyOpen()) return;
+  if (e.key === "Escape" && !typing) { clearPreview(); return; }
+  if (e.key === "Enter" && !typing && S.preview && S.preview.valid) commit();
 });
 
 // 计时循环：100ms 一跳，用真实时间差推进，避免定时器漂移
@@ -1414,7 +1615,7 @@ setInterval(() => {
   const now = performance.now();
   const dt = (now - S.lastTs) / 1000;
   S.lastTs = now;
-  if (!S.state || !S.clocks || !S.started || S.gameOver || overlaysOpen() || document.hidden) return;
+  if (!S.state || !S.clocks || !S.started || S.gameOver || S.paused || S.replayMode || overlaysOpen() || document.hidden) return;
   if (S.mode === "online") return;
   if (S.locked[activeSeat()]) return;
   if (dt <= 0) return;
@@ -1485,11 +1686,11 @@ async function ensureSocket() {
 }
 
 function openNet() {
-  netOverlay.hidden = false;
   netMain.hidden = false;
   netJoin.hidden = true;
   netRoom.hidden = true;
   roomInput.value = "";
+  uiModal.open(netOverlay, { id: "net", closable: true });
 }
 
 function stopNet() {
@@ -1602,9 +1803,11 @@ function handleServerMessage(msg) {
     case "pause": {
       if (msg.op === "request") {
         S.prompt = "pause";
+        document.getElementById("undoTitle").textContent = "对方请求暂停";
         undoDesc.textContent = "对方请求暂停，是否同意？";
-        undoOverlay.hidden = false;
+        uiModal.open(undoOverlay, { id: "undoPrompt", closable: false });
       } else if (msg.op === "paused") {
+        uiModal.closeById("undoPrompt", "paused");
         beginPause();
       } else if (msg.op === "declined") {
         toast("对方拒绝了暂停", true);
@@ -1628,8 +1831,9 @@ function handleServerMessage(msg) {
     case "undo": {
       if (msg.op === "request") {
         S.prompt = "undo";
+        document.getElementById("undoTitle").textContent = "对方请求悔棋";
         undoDesc.textContent = "对方请求悔棋，是否同意？";
-        undoOverlay.hidden = false;
+        uiModal.open(undoOverlay, { id: "undoPrompt", closable: false });
       } else if (msg.op === "done") {
         toast("悔棋完成");
       } else if (msg.op === "declined") {
@@ -1642,8 +1846,9 @@ function handleServerMessage(msg) {
     case "rematch": {
       if (msg.op === "request") {
         S.prompt = "rematch";
+        document.getElementById("undoTitle").textContent = "对方请求再来一局";
         undoDesc.textContent = "对方请求再来一局，是否同意？";
-        undoOverlay.hidden = false;
+        uiModal.open(undoOverlay, { id: "undoPrompt", closable: false });
       } else if (msg.op === "accepted") {
         toast("对方同意再来一局");
       } else if (msg.op === "declined") {
@@ -1720,10 +1925,11 @@ function startOnlineGame(snap) {
   S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
   S.preview = null;
   S.lastTs = performance.now();
+  uiModal.closeAll("onlineStart");
   diceOverlay.hidden = true;
   netOverlay.hidden = true;
   homeOverlay.hidden = true;
-  overlay.hidden = true;
+  document.body.classList.remove("inHome");
   boardWrap.hidden = false;
   paint();
   const mine = snap.sides?.[NET.seat];
@@ -1761,21 +1967,23 @@ function beginPause() {
   S.paused = true;
   S.preview = null;
   boardWrap.hidden = true;
-  pauseOverlay.hidden = false;
   pauseMainActions.hidden = false;
   pauseAnswer.hidden = true;
-  pauseDesc.textContent = "棋盘已封存，双方都看不到；暂停时长不限。";
+  pauseDesc.textContent = S.mode === "online" ? "双方已暂停，棋盘暂时封存。" : "计时已冻结，棋盘已暂时隐藏。";
+  uiModal.open(pauseOverlay, { id: "pause", closable: false });
   paint();
 }
 
 function endPause() {
+  uiModal.closeById("pause", "resume");
+  pauseOverlay.hidden = true;
   S.paused = false;
   boardWrap.hidden = false;
-  pauseOverlay.hidden = true;
   pauseAnswer.hidden = true;
   pauseMainActions.hidden = false;
   S.lastTs = performance.now();
   paint();
+  ensureAILock();
 }
 
 function savePausedGame() {
@@ -1869,7 +2077,6 @@ function applySnapshot(snap) {
 }
 
 function openDrop(title) {
-  dropOverlay.hidden = false;
   const h = dropOverlay.querySelector("h2");
   if (h && title) h.textContent = title;
   let left = 90;
@@ -1880,18 +2087,19 @@ function openDrop(title) {
     dropCount.textContent = String(Math.max(0, left));
     if (left <= 0) clearInterval(dropTimer);
   }, 1000);
+  uiModal.open(dropOverlay, { id: "drop", closable: false });
 }
 
 function closeDrop() {
   clearInterval(dropTimer);
+  uiModal.closeById("drop", "closeDrop");
   dropOverlay.hidden = true;
 }
 
 function openSaveDialog() {
   closeDrop();
   saveName.value = defaultSlotName();
-  saveOverlay.hidden = false;
-  saveName.select();
+  uiModal.open(saveOverlay, { id: "saveSlot", closable: true });
 }
 
 function buildSlot() {
@@ -1921,54 +2129,15 @@ function stateHashOf(state) {
 
 function confirmSave() {
   const res = saveSlot(buildSlot());
-  if (!res.ok) {
-    toast(`存档位已满（${MAX_SLOTS} 个），请先在「对局记录」里删一个`, true);
-    saveOverlay.hidden = true;
-    openSlots();
-    return;
-  }
+  uiModal.closeById("saveSlot", "saved");
   saveOverlay.hidden = true;
-  toast("已封存，可在「对局记录」中查看或导出");
-  goHome();
-}
-
-function renderSlots() {
-  const slots = loadSlots();
-  slotList.innerHTML = "";
-  if (slots.length === 0) {
-    slotList.innerHTML = `<p class="sub">还没有存档。联机时对手掉线可以选择「封存对局」。</p>`;
+  if (!res.ok) {
+    toast(`存档位已满（${MAX_SLOTS} 个），请先删除一个存档`, true);
+    openLibrary("slots");
     return;
   }
-  for (const slot of slots) {
-    const row = document.createElement("div");
-    row.className = "slotRow";
-    row.innerHTML = `<div class="slotMeta"><b></b><span></span></div>`;
-    row.querySelector("b").textContent = slot.name;
-    row.querySelector("span").textContent =
-      `${slot.plies} 手 · ${new Date(slot.savedAt).toLocaleString("zh-CN")} · ${slot.roomCode || "本地"}`;
-
-    const actions = document.createElement("div");
-    actions.className = "slotActions";
-
-    const exp = document.createElement("button");
-    exp.className = "btn ghost";
-    exp.textContent = "导出";
-    exp.addEventListener("click", () => exportSlot(slot));
-    actions.appendChild(exp);
-
-    const del = document.createElement("button");
-    del.className = "btn ghost";
-    del.textContent = "删除";
-    del.addEventListener("click", () => {
-      if (!window.confirm(`删除存档「${slot.name}」？`)) return;
-      deleteSlot(slot.id);
-      renderSlots();
-    });
-    actions.appendChild(del);
-
-    row.appendChild(actions);
-    slotList.appendChild(row);
-  }
+  toast("已暂存续弈，可在「棋谱与存档」继续");
+  goHome();
 }
 
 function exportSlot(slot) {
@@ -1982,8 +2151,7 @@ function exportSlot(slot) {
 }
 
 function openSlots() {
-  renderSlots();
-  slotsOverlay.hidden = false;
+  openLibrary("slots");
 }
 
 
@@ -2057,25 +2225,344 @@ if (demo) {
   }
 }
 
-window.__danteng = S;
-window.__ui = { cellEls, slotEls, pieceEls };
+/* ---------------------------------------------------------------- 棋谱与存档 hooks（异步） */
 
-if (demo === "rules") openRules();
-if (demo === "settings") openSettings();
-if (demo === "home") goHome();
-if (demo === "dice") {
-  homeOverlay.hidden = true;
-  S.started = false;
-  startGame("local");
+function readLocalArray(key) {
+  try { const a = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function writeLocalArray(key, arr) {
+  try { localStorage.setItem(key, JSON.stringify(arr)); } catch { toast("本地存储空间不足", true); }
+}
+function jsonState(st) {
+  return {
+    cols: st.cols, rows: st.rows,
+    vWall: Array.from(st.vWall), hWall: Array.from(st.hWall), topWall: Array.from(st.topWall),
+    players: st.players.map((p) => ({ c: p.c, r: p.r })), bank: st.bank.slice(),
+    wallLimit: st.wallLimit.map((x) => (Number.isFinite(x) ? x : "unlimited")),
+    wallsUsed: st.wallsUsed.slice(), plies: st.plies, wallsPlaced: st.wallsPlaced, winner: st.winner,
+  };
+}
+function asyncStateFromJson(obj) {
+  const st = createState(0, { cols: Number(obj.cols) || COLS, rows: Number(obj.rows) || ROWS });
+  st.vWall = Uint8Array.from(obj.vWall || []);
+  st.hWall = Uint8Array.from(obj.hWall || []);
+  st.topWall = Uint8Array.from(obj.topWall || []);
+  st.players = (obj.players || [{ c: 0, r: ROWS - 1 }, { c: COLS - 1, r: ROWS - 1 }]).map((p) => ({ c: p.c, r: p.r }));
+  st.bank = Array.isArray(obj.bank) ? obj.bank.slice() : [0, 0];
+  st.wallLimit = Array.isArray(obj.wallLimit) ? obj.wallLimit.map((x) => (x === "unlimited" || x === null ? Infinity : x)) : [Infinity, Infinity];
+  st.wallsUsed = Array.isArray(obj.wallsUsed) ? obj.wallsUsed.slice() : [0, 0];
+  st.plies = obj.plies || 0;
+  st.wallsPlaced = obj.wallsPlaced || 0;
+  st.winner = obj.winner ?? null;
+  return st;
 }
 
-const pendingStart = sessionStorage.getItem("danteng.autostart");
-if (pendingStart && !demo) {
-  sessionStorage.removeItem("danteng.autostart");
-  if (pendingStart === "net") {
-    homeOverlay.hidden = true;
+function resumeSlotAsync(slot) {
+  if (!slot || !slot.state) { toast("存档数据不完整", true); return; }
+  S.mode = "local";
+  S.aiSeat = null;
+  S.state = asyncStateFromJson(slot.state);
+  const cfg = slot.config || {};
+  S.clocks = createClock({ perMove: cfg.perMove ?? S.settings.perMove, bank: cfg.bank ?? S.settings.bank });
+  if (slot.clocks?.banks) S.clocks.banks = slot.clocks.banks.slice();
+  if (slot.clocks?.moveLeft != null) S.clocks.moveLeft = slot.clocks.moveLeft;
+  S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
+  S.locked = [null, null];
+  S.inputSeat = 0;
+  S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
+  S.preview = null;
+  S.gameOver = false;
+  S.paused = false;
+  S.started = true;
+  uiModal.closeAll("resume");
+  leaveHomeView();
+  S.started = true;
+  S.paused = false;
+  buildBoard();
+  paint();
+  ensureAILock();
+  toast("已从存档继续");
+}
+
+function loadPositionAsync(p) {
+  try {
+    S.state = asyncStateFromJson(p.state);
+  } catch { toast("局面数据无效", true); return; }
+  S.mode = "local";
+  S.aiSeat = null;
+  S.clocks = createClock({ perMove: S.settings.perMove, bank: S.settings.bank });
+  S.history = [{ state: S.state, clocks: clockSnapshot(S.clocks) }];
+  S.locked = [null, null];
+  S.inputSeat = 0;
+  S.undoLeft = [S.settings.undoLimit, S.settings.undoLimit];
+  S.preview = null;
+  S.gameOver = false;
+  S.paused = false;
+  S.started = true;
+  uiModal.closeAll("position");
+  leaveHomeView();
+  S.started = true;
+  S.paused = false;
+  buildBoard();
+  paint();
+  ensureAILock();
+  toast("已载入局面");
+}
+
+function downloadJson(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function importAsyncJson(file) {
+  file.text().then((text) => {
+    let obj;
+    try { obj = JSON.parse(text); } catch { toast("不是合法 JSON", true); return; }
+    if (obj && obj.kind === "position" && obj.state) {
+      const arr = readLocalArray("danteng.gamelib.positions.v2");
+      if (!obj.positionId) obj.positionId = "p" + Date.now().toString(36);
+      arr.unshift(obj);
+      writeLocalArray("danteng.gamelib.positions.v2", arr);
+      toast("局面已导入");
+      openLibrary("positions");
+      return;
+    }
+    if (obj && Array.isArray(obj.state?.players)) {
+      loadPositionAsync(obj);
+      return;
+    }
+    toast("暂只支持导入异步局面 JSON（回合制棋谱请切到回合制导入）", true);
+  });
+}
+
+const asyncLibraryHooks = {
+  loadGames: () => readLocalArray("danteng.gamelib.games.v2"),
+  loadSlots: () => loadSlots(),
+  loadPositions: () => readLocalArray("danteng.gamelib.positions.v2"),
+  onReplayGame: () => toast("已完对局列表为回合制棋谱；同时行动请从对局菜单进入本局复盘", true),
+  onLoadPosition: (p) => loadPositionAsync(p),
+  onLoadSlot: (slot) => resumeSlotAsync(slot),
+  onExport: (rec) => downloadJson(`danteng-position-${Date.now()}.json`, rec),
+  onExportSlot: (slot) => exportSlot(slot),
+  onSaveCurrentGame: () => {
+    if (S.state?.winner === null) { toast("请使用「保存当前局面」暂存局面，或对局结束后自动结算", true); return; }
+    loadPositionAsync; // no-op
+  },
+  onSavePosition: async () => {
+    if (!S.state) return;
+    const name = await uiPrompt("给这个局面起个名字", `同时行动局面 ${new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`);
+    if (name === null) return;
+    const arr = readLocalArray("danteng.gamelib.positions.v2");
+    arr.unshift({
+      schemaVersion: 2, kind: "position", positionId: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      createdAt: new Date().toISOString(), name, mode: S.mode, state: jsonState(S.state),
+    });
+    writeLocalArray("danteng.gamelib.positions.v2", arr.slice(0, 200));
+    toast("局面已保存");
+  },
+  onContributeGame: async () => { toast("请在回合制模式贡献对局棋谱到研究库", true); },
+  onContributePosition: async (p) => {
+    if (location.protocol === "file:") { toast("离线单文件不支持上传，请先导出", true); return; }
+    if (!await uiConfirm("自愿贡献这个局面到服务器研究库？", { title: "贡献局面" })) return;
+    try {
+      const res = await fetch("/api/v1/positions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || res.status);
+      toast(j.duplicate ? "该局已在研究库中" : "已贡献到研究库");
+    } catch (e) { toast("上传失败：" + e.message, true); }
+  },
+  onDeletePosition: (id) => { writeLocalArray("danteng.gamelib.positions.v2", readLocalArray("danteng.gamelib.positions.v2").filter((x) => x.positionId !== id)); },
+  onDeleteSlot: (id) => deleteSlot(id),
+  onImport: () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", () => {
+      const f = input.files && input.files[0];
+      if (f) importAsyncJson(f);
+    }, { once: true });
+    input.click();
+  },
+};
+
+function openLibrary(tab = "games") {
+  uiOpenLibrary({ tab, hooks: asyncLibraryHooks });
+}
+window.__openLibrary = openLibrary;
+
+/* ---------------------------------------------------------------- 基于历史快照的只读复盘 */
+
+function ensureReplayBar() {
+  const dock = document.getElementById("replayDock");
+  let bar = document.getElementById("replayBar");
+  if (bar) return bar;
+  bar = uiDom("div", { class: "replayBar", id: "replayBar" });
+  bar.hidden = true;
+  bar.append(
+    uiDom("span", { class: "rpBadge", text: "复盘" }),
+    uiDom("div", { class: "rpGroup" },
+      uiBtn("首步", "ghost sm rpStepBtn", () => { if (S.replay) { S.replay.idx = 0; renderReplay(); } }, { dataset: { rp: "first" } }),
+      uiBtn("上一步", "ghost sm rpStepBtn", () => stepReplay(-1), { dataset: { rp: "prev" } }),
+      uiBtn("播放", "ghost sm rpStepBtn", () => toggleReplayPlay(), { dataset: { rp: "play" }, id: "rpPlayBtn" }),
+      uiBtn("下一步", "ghost sm rpStepBtn", () => stepReplay(1), { dataset: { rp: "next" } }),
+      uiBtn("末步", "ghost sm rpStepBtn", () => { if (S.replay) { S.replay.idx = S.replay.states.length - 1; renderReplay(); } }, { dataset: { rp: "last" } }),
+    ),
+    uiDom("span", { class: "rpInfo", id: "replayInfo", text: "0 / 0" }),
+    uiDom("div", { class: "rpGroup" },
+      uiBtn("设置", "ghost sm", () => openSettings(false, true), { dataset: { rp: "settings" } }),
+      uiBtn("规则", "ghost sm", () => openRules(true), { dataset: { rp: "rules" } }),
+      uiBtn("棋谱库", "ghost sm", () => openLibrary("games"), { dataset: { rp: "library" } }),
+      uiBtn("退出复盘", "primary sm", () => exitReplay(), { dataset: { rp: "close" } }),
+    ),
+  );
+  dock.appendChild(bar);
+  return bar;
+}
+
+function enterHistoryReplay(source = "gameMenu") {
+  if (S.replay) return;
+  if (S.mode === "online" && S.started && !S.gameOver) { toast("联机对局进行中暂不支持复盘", true); return; }
+  const states = S.history.map((h) => asyncStateFromJson(jsonState(h.state)));
+  if (!states.length) { toast("当前还没有可复盘的回合", true); return; }
+  uiModal.closeAll("replay");
+  uiToastClear();
+  ensureReplayBar();
+  S.replay = { states, idx: 0, source, timer: null, savedPaused: S.paused };
+  S.replayMode = true;
+  S.paused = true;
+  S.preview = null;
+  homeOverlay.hidden = true;
+  document.body.classList.remove("inHome");
+  boardWrap.hidden = false;
+  document.body.classList.add("replaying");
+  document.getElementById("replayDock").hidden = false;
+  document.getElementById("replayBar").hidden = false;
+  buildBoard();
+  renderReplay();
+}
+
+function renderReplay() {
+  if (!S.replay) return;
+  document.getElementById("rpPlayBtn").textContent = S.replay.timer ? "暂停" : "播放";
+  paint();
+  const info = document.getElementById("replayInfo");
+  if (info) info.textContent = `第 ${S.replay.idx} / ${S.replay.states.length - 1} 回合`;
+  metaEl.textContent = `复盘 · 第 ${S.replay.idx} / ${S.replay.states.length - 1} 回合`;
+  statusEl.textContent = `正在查看第 ${S.replay.idx} 回合后的局面`;
+}
+
+function stepReplay(delta) {
+  if (!S.replay) return;
+  S.replay.idx = Math.max(0, Math.min(S.replay.states.length - 1, S.replay.idx + delta));
+  renderReplay();
+}
+
+function toggleReplayPlay() {
+  if (!S.replay) return;
+  if (S.replay.timer) {
+    clearInterval(S.replay.timer);
+    S.replay.timer = null;
+    renderReplay();
+    return;
+  }
+  if (S.replay.idx >= S.replay.states.length - 1) S.replay.idx = 0;
+  renderReplay();
+  S.replay.timer = setInterval(() => {
+    if (!S.replay) return;
+    if (S.replay.idx >= S.replay.states.length - 1) {
+      clearInterval(S.replay.timer);
+      S.replay.timer = null;
+      renderReplay();
+      return;
+    }
+    S.replay.idx++;
+    renderReplay();
+  }, 700);
+}
+
+function exitReplay() {
+  const rp = S.replay;
+  if (!rp) return;
+  if (rp.timer) clearInterval(rp.timer);
+  S.replay = null;
+  S.replayMode = false;
+  S.paused = rp.savedPaused;
+  document.body.classList.remove("replaying");
+  const bar = document.getElementById("replayBar");
+  if (bar) bar.hidden = true;
+  const dock = document.getElementById("replayDock");
+  if (dock) dock.hidden = true;
+  buildBoard();
+  paint();
+  if (rp.source === "result" && S.gameOver) showResult();
+  else if (rp.source === "gameMenu" && S.started && !S.gameOver) openGameMenu();
+  else if (rp.source === "library") openLibrary("games");
+  else if (!S.paused && !S.gameOver) ensureAILock();
+}
+
+uiModal.init();
+uiBindDialogs();
+
+window.__gl = {
+  openReplay: (rec) => {
+    if (rec && Array.isArray(rec.states)) { enterHistoryReplay("library"); return; }
+    if (S.history.length) enterHistoryReplay("gameMenu");
+    else toast("当前没有可复盘的记录", true);
+  },
+  loadPosition: (p) => loadPositionAsync(p),
+  openLibrary,
+};
+window.__danteng = S;
+window.__ui = { cellEls, slotEls, pieceEls, showResult };
+
+document.getElementById("touchModes")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-touch]");
+  if (!b) return;
+  const mode = b.dataset.touch;
+  boardWrap.dataset.touchMode = mode;
+  document.querySelectorAll("#touchModes [data-touch]").forEach((btn) => {
+    const on = btn.dataset.touch === mode;
+    btn.classList.toggle("primary", on);
+    btn.classList.toggle("ghost", !on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+});
+boardWrap.dataset.touchMode = "move";
+
+if (typeof ResizeObserver !== "undefined") {
+  const stageEl = document.getElementById("stage");
+  if (stageEl) {
+    let rafId = 0;
+    new ResizeObserver(() => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => { rafId = 0; uiFitBoard(viewState); });
+    }).observe(stageEl);
+  }
+}
+window.addEventListener("resize", () => uiFitBoard(viewState));
+uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
+uiFitBoard(viewState);
+
+if (demo) {
+  document.body.classList.remove("inHome");
+  homeOverlay.hidden = true;
+  uiSetHomeLevel("root", { labels: homeLabels(), showSize: false });
+  paint();
+}
+if (demo === "rules") openRules();
+if (demo === "settings") openSettings();
+
+const pendingStartAsync = (() => { try { return sessionStorage.getItem("danteng.autostart"); } catch { return null; } })();
+if (pendingStartAsync && !demo) {
+  try { sessionStorage.removeItem("danteng.autostart"); } catch { /* ignore */ }
+  if (pendingStartAsync === "net") {
+    leaveHomeView();
     openNet();
   } else {
-    startGame(pendingStart);
+    startGame(pendingStartAsync);
   }
 }

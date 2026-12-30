@@ -96,7 +96,10 @@ node tools/build-single.mjs       # 打包单文件到 dist/
 
 ```bash
 node --test                       # 全部单测（内核 + 服务端）
-node tools/ui-check.mjs           # 界面自检（真实鼠标事件）
+node tools/ui-check.mjs           # 回合制界面冒烟（需先启动 5173 预览服务）
+node tools/shell-check.mjs         # 双模式弹窗栈/返回路径/复盘只读/视口门禁
+node tools/uiux-check.mjs          # 三视口零横向溢出门禁
+node tools/pause-check.mjs         # 暂停封盘 / 暂存 / 退出 / 从存档继续（需先启动 5173 预览）
 node tools/net-ui-check.mjs       # 回合制联机端到端（自动起服务端 + 两个浏览器）
 node tools/async-ui-check.mjs     # 同时行动联机端到端
 node tools/pause-check.mjs        # 暂停 / 暂存 / 继续
