@@ -34,6 +34,7 @@ function modeUrl(mode) {
 const PORT = 9510;
 const profile = mkdtempSync(join(tmpdir(), "shell-check-"));
 const proc = spawn(EDGE, [
+  "--no-proxy-server",
   "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: "ignore" });
@@ -101,7 +102,7 @@ try {
   for (const mode of ["turn", "async"]) {
     await vp(1440, 900);
     await send("Page.navigate", { url: modeUrl(mode) });
-    for (let i = 0; i < 40; i++) { await sleep(150); if (await ev("!!window.__danteng").catch(() => false)) break; }
+    for (let i = 0; i < 120; i++) { await sleep(150); if (await ev("!!window.__danteng && !!document.getElementById('homeTop')").catch(() => false)) break; }
     await ev("window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return false; }; true");
 
     check(`[${mode}] 一级菜单只含开始游戏与功能入口`, (await ev("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
