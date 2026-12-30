@@ -42,11 +42,11 @@ sudo PORT=8080 bash deploy/install.sh
 **3. 打开页面**
 
 ```
-http://<服务器公网IP>:6657/                回合制（默认）
-http://<服务器公网IP>:6657/?play=async     同时行动模式
+http://<服务器公网IP>:6657/                     回合制游戏主菜单（默认）
+http://<服务器公网IP>:6657/?view=leaderboard    排行榜页（也可点顶部「排行榜」标签）
 ```
 
-两种模式都同时支持「联机 / 同屏 / 人机」，联机在页面里点「联机对战」建房或加入。
+游戏只保留回合制（同时支持「联机 / 同屏 / 人机」），原异步模式位置已改为账号排行榜。账号数据保存在 `data/auth/`（升级重跑脚本不会清除，建议与 `data/gamelib` 一并定期备份）。
 
 ## 验证
 
@@ -117,8 +117,9 @@ sudo userdel danteng 2>/dev/null || true
 
 ```
 /opt/danteng/
-  server/     服务端代码（index.js / rooms.js / game.js / async-game.js / protocol.js / static.js）
+  server/     服务端代码（index.js / rooms.js / game.js / auth.js / gamelib.js / protocol.js / static.js）
   src/        规则引擎（服务端与客户端共用同一份）
   dist/       打包好的页面（静态托管）
+  data/auth/  账号密码哈希、会话 token 与排行榜数据（权限 700，升级保留）
 systemd: /etc/systemd/system/danteng.service
 ```

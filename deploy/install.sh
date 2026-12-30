@@ -92,7 +92,7 @@ if ! id -u "$SERVICE_USER" >/dev/null 2>&1; then
   log "创建服务账号：$SERVICE_USER"
 fi
 
-mkdir -p "$APP_DIR/server" "$APP_DIR/src" "$APP_DIR/dist" "$APP_DIR/data/gamelib"
+mkdir -p "$APP_DIR/server" "$APP_DIR/src" "$APP_DIR/dist" "$APP_DIR/data/gamelib" "$APP_DIR/data/auth"
 cp -a "$SRC_DIR/server/." "$APP_DIR/server/"
 cp -a "$SRC_DIR/src/." "$APP_DIR/src/"
 cp -a "$SRC_DIR/dist/." "$APP_DIR/dist/"
@@ -120,7 +120,7 @@ rm -rf "$APP_DIR/server/test" "$APP_DIR/server/testlib"
 log "安装生产依赖（ws）..."
 ( cd "$APP_DIR/server" && npm install --omit=dev --no-audit --no-fund >/dev/null )
 chown -R "$SERVICE_USER":"$SERVICE_USER" "$APP_DIR"
-chmod 700 "$APP_DIR/data/gamelib" 2>/dev/null || true
+chmod 700 "$APP_DIR/data/gamelib" "$APP_DIR/data/auth" 2>/dev/null || true
 
 # ---------- 5. systemd ----------
 UNIT="/etc/systemd/system/${SERVICE_NAME}.service"

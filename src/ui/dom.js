@@ -59,7 +59,6 @@ export function uiModeName(mode) {
     hell: "人机 · 地狱",
     experiment: "人机 · 实验",
     turn: "回合制",
-    async: "同时行动",
   };
   return map[mode] || "对局";
 }

@@ -7,7 +7,6 @@
  * - 弹窗栈返回（游戏菜单 → 设置/规则/棋谱库 → Esc/取消 回到游戏菜单）
  * - 自定义确认弹窗覆盖在棋谱库/结果页之上，且 0 原生 confirm
  * - 复盘只读不改 S.state 引用，单实例不叠加
- * - 同时行动模式两级菜单、游戏内菜单、设置返回、棋谱库、历史复盘全部可用
  * - 多视口下顶栏/棋盘/底栏不溢出屏幕
  */
 
@@ -99,13 +98,23 @@ async function vp(width, height, mobile = false) {
 await send("Page.enable"); await send("Runtime.enable");
 
 try {
-  for (const mode of ["turn", "async"]) {
+  for (const mode of ["turn"]) {
     await vp(1440, 900);
     await send("Page.navigate", { url: modeUrl(mode) });
     for (let i = 0; i < 120; i++) { await sleep(150); if (await ev("!!window.__danteng && !!document.getElementById('homeTop')").catch(() => false)) break; }
     await ev("window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return false; }; true");
 
     check(`[${mode}] 一级菜单只含开始游戏与功能入口`, (await ev("!document.getElementById('homeTop').hidden && document.getElementById('homeMain').hidden")) === true);
+    check(`[${mode}] 所有弹窗均为兄弟节点互不嵌套（防 HTML 少闭合标签）`,
+      (await ev("![...document.querySelectorAll('.overlay')].some(o => o.querySelector('.overlay'))")) === true);
+    check(`[${mode}] 异步按钮已移除并替换为排行榜标签`,
+      (await ev("!document.getElementById('modeAsync') && document.getElementById('modeBoard')?.textContent.trim() === '排行榜'")) === true);
+    await clickCss("#modeBoard");
+    check(`[${mode}] 排行榜标签打开排行榜面板`,
+      (await ev("!document.getElementById('lbPanel').hidden && document.getElementById('homePanel').hidden")) === true);
+    await clickCss("#modeTurn");
+    check(`[${mode}] 切回回合制恢复主菜单`,
+      (await ev("document.getElementById('lbPanel').hidden && !document.getElementById('homePanel').hidden")) === true);
     check(`[${mode}] 未进入游戏时不加载棋盘 DOM 且整个游戏外壳不参与渲染`, (await ev("document.querySelectorAll('#board .cell').length === 0 && document.querySelectorAll('#walls .slot').length === 0 && getComputedStyle(document.querySelector('.app')).display === 'none'")) === true);
     check(`[${mode}] 主菜单不使用全屏毛玻璃滤镜`, (await ev("getComputedStyle(document.getElementById('homeOverlay')).backdropFilter === 'none'")) === true);
     check(`[${mode}] 未开局时没有常驻计时器在跑`, (await ev("window.__danteng.clockLoopRunning === false")) === true);

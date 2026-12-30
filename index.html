@@ -15,9 +15,7 @@
       document.documentElement.style.colorScheme = theme === "paper" ? "light" : "dark";
     } catch {}
     try {
-      const qp = new URLSearchParams(location.search).get("play");
-      const sp = sessionStorage.getItem("danteng.play");
-      document.documentElement.dataset.play = (qp === "async" || qp === "turn") ? qp : (sp === "async" ? "async" : "turn");
+      document.documentElement.dataset.play = "turn";
     } catch {}
   </script>
   <link rel="stylesheet" href="./styles.css" />
@@ -95,7 +93,15 @@
 
   <!-- 主菜单（独立整页层） -->
   <div class="overlay homeOverlay" id="homeOverlay">
-    <div class="panel home" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+    <div class="homeStageWrap">
+      <div class="homeTopBar">
+        <div class="segControl modeSwitch" id="modeSwitch" role="group" aria-label="主视图切换">
+          <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">回合制</button>
+          <button class="btn ghost" id="modeBoard" type="button" aria-pressed="false">排行榜</button>
+        </div>
+      </div>
+
+      <div class="panel home" id="homePanel" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
       <button type="button" class="homeLevelBack" id="homeLevelBack" hidden>← 返回</button>
       <div class="homeBrand">
         <div class="homeEmblem" aria-hidden="true">
@@ -105,10 +111,7 @@
         <p class="sub" id="homeSub">用墙拖慢对手，率先越过终点线</p>
       </div>
 
-      <div class="segControl modeSwitch" id="modeSwitch" role="group" aria-label="玩法模式">
-        <button class="btn ghost active" id="modeTurn" type="button" aria-pressed="true">回合制</button>
-        <button class="btn ghost" id="modeAsync" type="button" aria-pressed="false">同时行动</button>
-      </div>
+      <div class="accountBar" id="accountBar"></div>
 
       <button class="btn primary homeReturnBtn" id="homeBackBtn" type="button" hidden>← 返回当前对局</button>
 
@@ -200,6 +203,22 @@
       </div>
 
       <p class="fine" id="homeFine">每步 30 秒 · 时间库 300 秒 · 悔棋 3 次</p>
+      </div>
+
+      <!-- 排行榜（原同时行动模式位置） -->
+      <div class="panel modalCard lbPanel" id="lbPanel" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+        <div class="panelHead">
+          <div>
+            <h2 id="lbTitle">排行榜</h2>
+            <p class="sub">各账号在回合制各 AI 难度下的通关次数排名</p>
+          </div>
+          <button type="button" class="btn ghost sm" id="lbRefreshBtn">刷新</button>
+        </div>
+        <div class="lbMyCard" id="lbMyCard"></div>
+        <div class="tabBar lbTabs" id="lbTabs" role="tablist" aria-label="排行榜榜单"></div>
+        <div class="panelBody lbBody" id="lbBody"></div>
+        <div class="lbFootNote">排名规则：总榜按综合积分（简单1 / 普通2 / 困难4 / 大师8 / 宗师12 / 宗师+16 / 地狱24）；同分先比高难度（宗师/宗师+/地狱）胜场，再比总通关数，再比先达成者。平局与失败不计入通关。</div>
+      </div>
     </div>
   </div>
 
@@ -296,7 +315,7 @@
   <div class="overlay" id="rulesOverlay" hidden>
     <div class="panel modalCard rulesCard" role="document">
       <div class="panelHead">
-        <div><h2>游戏规则</h2><p class="sub">回合制与同时行动规则说明</p></div>
+        <div><h2>游戏规则</h2><p class="sub">回合制规则说明</p></div>
         <button type="button" class="iconBtn" id="rulesCloseX" aria-label="关闭规则">✕</button>
       </div>
       <div class="panelBody docBodyWrap">
@@ -316,16 +335,6 @@
           <h3>计时与悔棋</h3>
           <p>默认每步 30 秒，用尽后从本人 300 秒时间库扣除。时间库耗尽后：开启“超时代走”则按最短路自动走；关闭则超时判负。本地/人机可选“不限时”。</p>
           <p>每方 3 次悔棋，需对方同意，撤销最近一手并回滚计时与墙。</p>
-        </div>
-        <div class="docBody" id="rulesAsync" hidden>
-          <h3>同时行动 · 规则说明</h3>
-          <p>没有先后手。双方每回合各自选定一个动作，一起结算。棋盘固定使用 10×12。</p>
-          <h3>行动方式</h3>
-          <p>每回合双方同时只做一件事：走一格、走两格、放一面墙、存一个行动点，或在第 1 行越线。走两格必须已经存有 1 点，存点最多 1 个。</p>
-          <p><b>人机：</b>你选执左或执右，电脑坐另一边，每回合同时行动。<br><b>同屏：</b>左方先选定，右方再选定，一起结算。<br><b>联机：</b>房主执左、加入者执右，服务器一起结算。</p>
-          <h3>墙与胜负</h3>
-          <p>墙只挡对方，不挡自己。不能把对方的路完全封死。两人放在同一位置的墙，谁都过不去。</p>
-          <p>只有自己越线才获胜。两人同一回合越线，判平局。</p>
         </div>
       </div>
       <div class="panelFoot">

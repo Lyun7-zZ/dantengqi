@@ -6,7 +6,7 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 const PORT = 9451;
 const url = "http://127.0.0.1:5173/?nodice=1";
 const profile = mkdtempSync(join(tmpdir(), "danteng-viewport-"));
-const proc = spawn(EDGE, ["--headless=new", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const proc = spawn(EDGE, ["--no-proxy-server", "--headless=new", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function target() {
   for (let i = 0; i < 60; i++) { try { const l = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); const p = l.find((x) => x.type === "page"); if (p) return p; } catch {} await sleep(250); }
@@ -32,6 +32,18 @@ for (const [width, height] of [[375, 812], [768, 1024], [1440, 900]]) {
     && game.topbar && game.topbar[1] <= width && game.actionbar && game.actionbar[1] <= width;
   console.log(`${geomOk ? "PASS" : "FAIL"} ${width}x${height} 无横向溢出`, JSON.stringify({ home: home.sw, game: game.sw, boardWrap: game.boardWrap }));
   if (!geomOk) process.exitCode = 1;
+  await send("Page.navigate", { url }); await sleep(700);
+
+  // 排行榜视图与登录弹窗同样不得横向溢出
+  await ev("document.getElementById('modeBoard')?.click(); true"); await sleep(250);
+  const lbSw = await ev("document.documentElement.scrollWidth");
+  await ev("document.querySelector('#lbPanel button')?.click(); true"); await sleep(150);
+  await ev("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true");
+  await ev("document.getElementById('accountLoginBtn')?.click(); true"); await sleep(200);
+  const authCardW = await ev("document.querySelector('.authCard')?.getBoundingClientRect().width || 0");
+  const extraOk = lbSw <= width && authCardW > 0 && authCardW <= width;
+  console.log(`${extraOk ? "PASS" : "FAIL"} ${width}x${height} 排行榜与登录弹窗无横向溢出`, JSON.stringify({ lbSw, authCardW: Math.round(authCardW) }));
+  if (!extraOk) process.exitCode = 1;
   await send("Page.navigate", { url }); await sleep(700);
 }
 ws.close(); proc.kill();

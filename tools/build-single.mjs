@@ -4,8 +4,7 @@
  *   node tools/build-single.mjs
  * → dist/蛋疼棋.html
  *
- * 双模式：回合制（app.js）与异步（app-async.js）各打成一个函数作用域，
- * 避免两套规则引擎里同名函数（createState / applyAction / setWall…）互相覆盖。
+ * 回合制（app.js）打包成函数作用域；共享 UI 层在 common 作用域，Worker 权重源码按需物化。
  */
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -56,19 +55,6 @@ const TURN = [
   "app.js",
 ];
 
-const ASYNC = [
-  "src/config.js",
-  "src/board.js",
-  "src/path-async.js",
-  "src/rules-async.js",
-  "src/clock.js",
-  "src/ai-random-async.js",
-  "src/ai-async.js",
-  "src/net/ws-client.js",
-  "src/storage.js",
-  "app-async.js",
-];
-
 async function bundleBody(files) {
   const parts = [];
   for (const f of files) {
@@ -106,10 +92,10 @@ const common = await bundleBody([
   "src/ui/dom.js",
   "src/ui/modal.js",
   "src/ui/toast.js",
+  "src/ui/account.js",
   "src/ui/components.js",
 ]);
 const turnBundle = await bundle(TURN, "__dantengTurn");
-const asyncBundle = await bundle(ASYNC, "__dantengAsync");
 const workerBody = await bundleBody(WORKER);
 const workerSource = `(function(){"use strict";\n${workerBody}\n})();`;
 
@@ -117,13 +103,13 @@ const workerSource = `(function(){"use strict";\n${workerBody}\n})();`;
 let loader = stripModuleSyntax(await rd("loader.js"));
 loader = loader.replace(
   /await import\([^)]*\);/,
-  'if (play === "async") __dantengAsync(); else __dantengTurn();',
+  "__dantengTurn();",
 );
 if (!loader.includes("__dantengTurn")) throw new Error("loader 的 import 没被替换");
 
 const bundleCode = `(function () {\n"use strict";\n`
   + `Object.defineProperty(globalThis, "__DANTENG_WORKER_SRC__", { configurable: true, get() { return ${JSON.stringify(workerSource)}; } });\n`
-  + `${common}\n\n${turnBundle}\n\n${asyncBundle}\n\n${loader}\n})();`;
+  + `${common}\n\n${turnBundle}\n\n${loader}\n})();`;
 
 let html = await rd("index.html");
 const css = await rd("styles.css");

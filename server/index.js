@@ -13,6 +13,7 @@ import { WebSocketServer } from "ws";
 
 import { serveStatic } from "./static.js";
 import { createGameLibrary } from "./gamelib.js";
+import { createAuthService } from "./auth.js";
 import { Rooms } from "./rooms.js";
 import {
   PROTOCOL_VERSION, RULES_VERSION, ERR,
@@ -21,10 +22,6 @@ import {
 import {
   rollDice, resolveChoice, createGame, applyMove, tickGame, gameSnapshot,
 } from "./game.js";
-import {
-  createAsyncGame, submitAction, fillTimeout, resolveRoundIfReady,
-  tickGame as tickAsyncGame, snapshot as asyncSnapshot, toWireState,
-} from "./async-game.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC = join(root, "..", "dist");
@@ -45,30 +42,36 @@ export function startServer({
   random = Math.random,
   disconnectMs = 90000,
   adminToken = process.env.GL_ADMIN_TOKEN || "",
+  authDir = "",
   log = () => {},
 } = {}) {
   const rooms = new Rooms();
   const conns = new Set();
   const perIp = new Map();
+  const glDataDir = process.env.GL_DATA_DIR || join(root, "..", "data", "gamelib");
   const gamelib = createGameLibrary({
-    dataDir: process.env.GL_DATA_DIR || join(root, "..", "data", "gamelib"),
+    dataDir: glDataDir,
     adminToken: adminToken,
+    log,
+  });
+  const auth = createAuthService({
+    dataDir: authDir || process.env.AUTH_DATA_DIR || join(dirname(glDataDir), "auth"),
     log,
   });
 
   const server = http.createServer((req, res) => {
-    gamelib.handle(req, res).then((handled) => {
-      if (handled) return;
-      serveStatic(req, res, publicRoot).catch(() => {
-        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-        res.end("Internal Error");
-      });
-    }).catch(() => {
-      if (!res.headersSent) {
-        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-        res.end("Internal Error");
+    (async () => {
+      try {
+        if (await auth.handle(req, res)) return;
+        if (await gamelib.handle(req, res)) return;
+        await serveStatic(req, res, publicRoot);
+      } catch (err) {
+        if (!res.headersSent) {
+          res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: "internal" }));
+        }
       }
-    });
+    })();
   });
 
   const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 16 * 1024 });
@@ -164,33 +167,6 @@ export function startServer({
       const dt = Math.min(0.5, (now - (room.lastTick || now)) / 1000);
       room.lastTick = now;
 
-      if (room.mode === "async") {
-        const ta = tickAsyncGame(room.game, dt);
-        if (!ta.timedOut.length) continue;
-        for (const side of ta.timedOut) fillTimeout(room.game, side);
-        const round = resolveRoundIfReady(room.game);
-        if (!round.ok) continue;
-        recordHistory(room);
-        broadcastRoom(room, {
-          t: "round",
-          actions: round.actions,
-          events: round.events,
-          state: toWireState(round.state),
-          hash: round.hash,
-          reason: "timeout",
-        });
-        broadcastRoom(room, clockMsg(room));
-        if (round.state.winner !== null) {
-          finishRoom(room, {
-            t: "result",
-            winner: round.state.winner,
-            reason: round.state.winner === "draw" ? "draw" : "timeout",
-            plies: round.state.plies,
-          });
-        }
-        continue;
-      }
-
       const r = tickGame(room.game, dt);
       if (r.event) {
         recordHistory(room);
@@ -234,7 +210,6 @@ export function startServer({
       banks: g.clocks.banks.slice(),
       moveLeft: g.clocks.moveLeft,
       inBank: g.clocks.inBank,
-      ...(room.mode === "async" && Array.isArray(g.think) ? { think: g.think.slice() } : {}),
     };
   }
 
@@ -249,11 +224,6 @@ export function startServer({
 
   function recordHistory(room) {
     if (!room.history) room.history = [];
-    if (room.mode === "async") {
-      room.history.push(asyncSnapshot(room.game));
-      if (room.history.length > 400) room.history.shift();
-      return;
-    }
     room.history.push({
       state: room.game.state,
       clocks: { banks: room.game.clocks.banks.slice(), moveLeft: room.game.clocks.moveLeft, inBank: room.game.clocks.inBank },
@@ -279,10 +249,6 @@ export function startServer({
   // ---------- 掷骰与选边 ----------
 
   function beginMatch(room) {
-    if (room.mode === "async") {
-      startPlay(room, { sides: [0, 1], firstSeat: 0 });
-      return;
-    }
     beginDice(room);
   }
 
@@ -297,28 +263,6 @@ export function startServer({
   }
 
   function startPlay(room, { sides, firstSeat }) {
-    if (room.mode === "async") {
-      room.sides = sides;
-      room.firstSeat = firstSeat;
-      room.game = createAsyncGame({ firstSide: sides[firstSeat], perMove, bank, cols: room.cols, rows: room.rows });
-      room.phase = "playing";
-      room.lastTick = Date.now();
-      room.updatedAt = Date.now();
-      room.undoLeft = [3, 3];
-      room.pendingUndo = null;
-      room.pendingRematch = null;
-      room.history = [asyncSnapshot(room.game)];
-      room.result = null;
-      clearTimeout(room.disconnectTimer);
-      room.disconnectTimer = null;
-      const snap = asyncSnapshot(room.game);
-      snap.sides = sides;
-      snap.firstSeat = firstSeat;
-      broadcastRoom(room, snap);
-      broadcastRoom(room, clockMsg(room));
-      log(`房间 ${room.code} 异步开局`);
-      return;
-    }
     room.sides = sides;
     room.firstSeat = firstSeat;
     room.game = createGame({ firstSide: sides[firstSeat], perMove, bank, cols: room.cols, rows: room.rows });
@@ -396,33 +340,6 @@ export function startServer({
     const side = room.sides[conn.seat];
     if (side === null || side === undefined) {
       ws.send(errorMessage(ERR.NOT_YOUR_TURN));
-      return;
-    }
-
-    if (room.mode === "async") {
-      const r = submitAction(room.game, side, msg.action);
-      if (!r.ok) { ws.send(errorMessage(r.error, r.reason || "")); return; }
-      broadcastRoom(room, { t: "submitted", seat: conn.seat });
-      if (!r.ready) return;
-      const round = resolveRoundIfReady(room.game);
-      if (!round.ok) { ws.send(errorMessage(round.error || "resolve-failed")); return; }
-      recordHistory(room);
-      broadcastRoom(room, {
-        t: "round",
-        actions: round.actions,
-        events: round.events,
-        state: toWireState(round.state),
-        hash: round.hash,
-      });
-      broadcastRoom(room, clockMsg(room));
-      if (round.state.winner !== null) {
-        finishRoom(room, {
-          t: "result",
-          winner: round.state.winner,
-          reason: round.state.winner === "draw" ? "draw" : "exit",
-          plies: round.state.plies,
-        });
-      }
       return;
     }
 
@@ -638,9 +555,7 @@ export function startServer({
           sendJson(ws, r.room.result);
         }
         if (r.room.phase === "playing" && r.room.game) {
-          const snap = r.room.mode === "async"
-            ? asyncSnapshot(r.room.game)
-            : gameSnapshot(r.room.game);
+          const snap = gameSnapshot(r.room.game);
           snap.sides = r.room.sides;
           snap.firstSeat = r.room.firstSeat;
           sendJson(ws, snap);
@@ -665,8 +580,9 @@ export function startServer({
         ws.send(errorMessage(ERR.BAD_MESSAGE, "bad board size"));
         return;
       }
+      if (msg.mode === "async") { ws.send(errorMessage(ERR.BAD_MESSAGE, "async-mode-removed")); return; }
       const room = rooms.create(conn, { cols, rows });
-      room.mode = msg.mode === "async" ? "async" : "turn";
+      room.mode = "turn";
       sendJson(ws, {
         t: "welcome", room: room.code, seat: conn.seat, token: conn.token,
         mode: room.mode,

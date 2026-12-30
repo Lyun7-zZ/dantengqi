@@ -34,23 +34,27 @@ sudo bash deploy/install.sh
   关闭代走时超时直接判负；联机固定超时代走；
 - 每方 3 次悔棋（需对方同意），任何模式都可以认输。
 
-## 同时行动（异步玩法）
+## 账号与排行榜
 
-另一套规则：双方**同时**出招，看不到对方这一步的选择，再一起结算。
+游戏只保留**回合制**（原「同时行动 / 异步」模式已下线；旧的 `?play=async` 链接会自动跳转到排行榜页）。
 
-- 每回合每人做一件事；可把本回合存为行动点（至多 1 个），下次用两格移动时消耗；
-- 结算顺序：先放墙 → 再走棋 → 最后看越线；
-- 自己的墙不挡自己；撞上对方本回合新放的墙就停在墙前，已付的点数不退；
-- 开局链接加 `?play=async` 直接进入该模式（也可在页面顶部切换）。
+- **账号密码**：每个用户拥有一个账号（2–16 位中英文/数字/下划线，不区分大小写判重）和独立密码（6–64 位），在主菜单「登录 / 注册」中操作；
+- **密码安全**：服务器用 `scrypt` 加盐哈希存储密码（绝不保存明文），登录后签发 30 天会话 token（重启不掉登录）；
+- **通关记录**：登录后在「人机对战」中**战胜**对应难度的电脑（平局、认输或落败不计），自动按 `gameId` 去重计入该账号的通关次数；
+- **榜单**：原异步模式位置改为「排行榜」，包含**综合总榜 + 7 个难度分榜（简单 / 普通 / 困难 / 大师 / 宗师 / 宗师+ / 地狱）**，当前账号行高亮并显示「我的排名」卡片；
+- **排名规则**：
+  1. **综合总榜**按积分降序：简单×1、普通×2、困难×4、大师×8、宗师×12、宗师+×16、地狱×24；
+  2. 同分先比**高难度胜场**（宗师+宗师++地狱的总次数），再比**总通关次数**，再比**先达到该成绩的时间**（先达成者靠前）；
+  3. **难度分榜**按该难度通关次数降序，同次数按综合积分、账号名排序；
+- **数据持久化**：账号、会话和通关记录保存在服务器 `data/auth/auth.json`（目录权限 700、文件 600），升级部署不会清除。
 
-## 四种玩法
+## 三种玩法
 
 | 玩法 | 说明 |
 |---|---|
 | 同屏双人 | 一台设备轮流操作 |
-| 人机对战 | 简单 / 普通 / 困难 / 大师 / 宗师 / AI / 地狱 / 实验（实验中），可选「超时代走 / 不限时」 |
+| 人机对战 | 简单 / 普通 / 困难 / 大师 / 宗师 / 宗师+ / 地狱，可选「超时代走 / 不限时」；登录后胜局计入排行榜 |
 | 联机 · 回合制 | 房间码，服务器权威判定 |
-| 联机 · 同时行动 | 房间码，双方每回合同时提交，服务器结算 |
 
 ## 对局功能
 
@@ -97,13 +101,13 @@ node tools/build-single.mjs       # 打包单文件到 dist/
 ```bash
 node --test                       # 全部单测（内核 + 服务端）
 node tools/ui-check.mjs           # 回合制界面冒烟（需先启动 5173 预览服务）
-node tools/shell-check.mjs         # 双模式弹窗栈/返回路径/复盘只读/视口门禁
-node tools/uiux-check.mjs          # 三视口零横向溢出门禁
-node tools/pause-check.mjs         # 暂停封盘 / 暂存 / 退出 / 从存档继续（需先启动 5173 预览）
+node tools/shell-check.mjs        # 外壳弹窗栈/返回路径/复盘只读/视口/标签与榜单切换门禁
+node tools/uiux-check.mjs         # 三视口零横向溢出门禁
+node tools/pause-check.mjs        # 暂停封盘 / 暂存 / 退出 / 从存档继续（需先启动 5173 预览）
 node tools/net-ui-check.mjs       # 回合制联机端到端（自动起服务端 + 两个浏览器）
-node tools/async-ui-check.mjs     # 同时行动联机端到端
-node tools/pause-check.mjs        # 暂停 / 暂存 / 继续
-cd server && node --test          # 服务端单测
+node tools/account-ui-check.mjs dev   # 账号/排行榜浏览器端到端（源码模块版，自带临时服务器）
+node tools/account-ui-check.mjs dist  # 账号/排行榜浏览器端到端（单文件版）
+cd server && node --test --test-force-exit  # 服务端单测
 node tools/ladder-check.mjs       # AI 难度阶梯
 ```
 
@@ -121,11 +125,12 @@ node tools/p0/summarize.mjs _extract/p0/runs/<runId>/03_games_raw_A0.jsonl
 
 | 项 | 结果 |
 |---|---|
-| 单测（内核 + 服务端） | 85 项 |
-| 界面自检（打包产物） | 71 项 |
+| 单测（内核 + 服务端 + 账号排行榜） | 124 项（123 通过、1 跳过） |
+| 回合制界面自检（源码 / 单文件） | 113 项 |
+| 外壳与门禁自检（源码 / 单文件） | 29 / 30 项 |
 | 回合制联机端到端 | 21 项 |
-| 同时行动联机端到端 | 9 项 |
-| 暂停 / 存档专项 | 10 项 |
+| 账号与排行榜端到端（源码 / 单文件） | 15 / 15 项 |
+| 暂停 / 存档专项 | 12 项 |
 
 ## AI 强度
 
@@ -150,23 +155,23 @@ node tools/p0/summarize.mjs _extract/p0/runs/<runId>/03_games_raw_A0.jsonl
 
 ```
 index.html / styles.css          界面与样式
-loader.js                        按 ?play=async 选择回合制 / 同时行动
-app.js                           回合制客户端（AI、暂停、联机）
-app-async.js                     同时行动客户端
+loader.js                        入口：初始化主题/账号栏，加载回合制；旧 ?play=async 跳排行榜
+app.js                           回合制客户端（AI、暂停、联机、AI 胜局上报）
 src/
-  rules.js / rules-async.js      两套规则内核（纯逻辑）
-  path.js / path-async.js        BFS 最短路、可封墙位
+  rules.js                       回合制规则内核（纯逻辑）
+  path.js                        BFS 最短路、可封墙位
   board.js                       棋盘常量与墙位编码
   clock.js                       计时与时间库
   config.js                      对局参数
-  ai.js / ai-async.js            AI 注册表
+  ai.js                          AI 注册表
   ai-master.js                   迭代加深 + 结构评估 + 计划层
   ai-worker.js                   Web Worker 入口
   storage.js                     本地存档
   theme.js                       主题包 token 与应用
+  ui/account.js                  登录/注册弹窗、账号条、排行榜视图、通关上报
   net/ws-client.js               WebSocket 客户端
-server/                          联机服务端（Node + ws）
-  index.js   rooms.js   game.js   async-game.js   protocol.js   static.js
+server/                          联机与账号服务端（Node + ws）
+  index.js   rooms.js   game.js   auth.js   protocol.js   static.js
 deploy/                          install.sh 与部署说明
 test/                            内核单测
 tools/                           预览、打包、各类自检与平衡测试

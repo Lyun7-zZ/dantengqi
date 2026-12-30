@@ -214,7 +214,7 @@ export function uiOpenSettings({ settings, onSave, liveApply = false, isOnline =
 
 /* ---------------------------------------------------------------- 规则 */
 
-export function uiOpenRules(play = "turn") {
+export function uiOpenRules() {
   uiModal.init();
   const ov = document.getElementById("rulesOverlay");
   if (!ov) return;
@@ -223,10 +223,6 @@ export function uiOpenRules(play = "turn") {
     ov.querySelector("#rulesClose")?.addEventListener("click", () => uiModal.close(ov, "close"));
     ov.querySelector("#rulesCloseX")?.addEventListener("click", () => uiModal.close(ov, "close"));
   }
-  const rt = ov.querySelector("#rulesTurn");
-  const ra = ov.querySelector("#rulesAsync");
-  if (rt) rt.hidden = play !== "turn";
-  if (ra) ra.hidden = play !== "async";
   uiModal.open(ov, { id: "rules", closable: true });
 }
 

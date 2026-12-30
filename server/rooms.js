@@ -41,6 +41,7 @@ export class Rooms {
       createdAt: this.now(),
       updatedAt: this.now(),
       phase: "waiting",
+      mode: "turn",
       hostSeat: seat,
       cols, rows,
       seats: [null, null],

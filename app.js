@@ -25,6 +25,7 @@ import {
 } from "./src/game-library.js";
 import { installUIExtensions, playSound } from "./src/ui-ext.js";
 import { uiModal } from "./src/ui/modal.js";
+import { uiReportAiResult, uiSwitchHomeView } from "./src/ui/account.js";
 import { uiToast, uiToastClear } from "./src/ui/toast.js";
 import { uiDom, uiBtn, uiClear, uiModeName, uiReasonLabel } from "./src/ui/dom.js";
 import {
@@ -972,9 +973,25 @@ function finishUndo(agree) {
 
 /* ---------------------------------------------------------------- 结算 */
 
+function reportAiClearIfNeeded(st) {
+  if (!st || st.winner === null || st.winner === "draw" || S.replayMode) return;
+  if (S.aiSeat === null || st.winner !== 1 - S.aiSeat) return; // 仅统计人类战胜 AI
+  const gid = S.recorder?.gameId || `ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  if (S.lastReportedGid === gid) return;
+  S.lastReportedGid = gid;
+  uiReportAiResult({
+    gameId: gid,
+    difficulty: S.mode,
+    winner: st.winner,
+    humanSeat: 1 - S.aiSeat,
+    plies: st.plies,
+  });
+}
+
 function showResult() {
   const st = S.state;
   if (!st) return;
+  reportAiClearIfNeeded(st);
   uiToastClear();
   uiModal.closeAll("result");
   overlay.classList.remove("resultScreen");
@@ -1160,6 +1177,7 @@ function newGame(announce = false) {
   S.aiThinking = false;
   S.paused = false;
   S.endReason = null;
+  S.lastReportedGid = null;
   S.pendingUndo = null;
   S.undoOverlayOpen = false;
   S.lastTs = performance.now();
@@ -1386,10 +1404,7 @@ function finishDice(side, sidePicker, firstPerson) {
 /* ---------------------------------------------------------------- 游戏内菜单 / 主菜单 / 设置规则 */
 
 function homeLabels() {
-  const isAsync = document.documentElement.dataset.play === "async";
-  return isAsync
-    ? { root: "同时行动 · 各自选定后一起结算", start: "选择一种对战方式（10×12 棋盘）", ai: "选择电脑难度（同时行动）" }
-    : { root: "用墙拖慢对手，率先越过终点线", start: "选择一种对战方式", ai: "选择电脑难度" };
+  return { root: "用墙拖慢对手，率先越过终点线", start: "选择一种对战方式", ai: "选择电脑难度" };
 }
 
 function finalizeRecorderForSave(fallbackReason = "normal_terminal") {
@@ -1476,7 +1491,8 @@ function showHomeBase() {
   homeOverlay.hidden = false;
   document.body.classList.add("inHome");
   document.body.classList.remove("inGame");
-  uiSetHomeLevel("root", { labels: homeLabels(), showSize: document.documentElement.dataset.play !== "async" });
+  uiSwitchHomeView("game");
+  uiSetHomeLevel("root", { labels: homeLabels(), showSize: true });
   paintHomeFine();
   paint();
 }
@@ -1524,7 +1540,7 @@ function goHome() {
 }
 
 function openRules() {
-  uiOpenRules("turn");
+  uiOpenRules();
 }
 
 function closeRules() {
@@ -2197,8 +2213,7 @@ function endOnlineGame(msg) {
 async function copyRoomLink() {
   const code = NET.room || roomCodeEl.textContent || "";
   if (!code || code === "------" || code.length !== 6) { toast("还没有可分享的房间码", true); return; }
-  const playMode = document.documentElement.dataset.play === "async" ? "async" : "turn";
-  const link = `${location.origin}${location.pathname}?play=${playMode}&room=${code}`;
+  const link = `${location.origin}${location.pathname}?play=turn&room=${code}`;
   try {
     if (!navigator.clipboard) throw new Error("no-clipboard");
     await navigator.clipboard.writeText(link);
