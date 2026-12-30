@@ -345,6 +345,8 @@ function paint() {
     metaEl.textContent = "";
     statusEl.textContent = "";
     thinkingEl.hidden = true;
+    const chip = document.getElementById("turnChip");
+    if (chip) { chip.textContent = ""; chip.classList.remove("p1"); }
     return;
   }
   const st = viewState();
@@ -2852,7 +2854,8 @@ function toggleReplayPlay() {
 }
 
 function enterReplay(rec, source = "result") {
-  if (S.replay) return; // 单例：重复点击不会叠加
+  // 单例：已存在复盘容器时切换内容而不是叠加或静默忽略
+  if (S.replay?.timer) clearInterval(S.replay.timer);
   if (S.mode === "online" && S.started && !S.gameOver) {
     toast("联机对局进行中暂不支持复盘，请结束对局后再看", true);
     return;
@@ -2899,7 +2902,9 @@ function exitReplay() {
   if (dock) dock.hidden = true;
   document.getElementById("replayLayer")?.remove();
 
-  if (S.state && S.started) {
+  // 恢复真实会话棋盘（若当前有未销毁的对局），否则清理棋盘 DOM 并刷新徽章文字
+  const hasLiveBoard = !!(S.state && S.started);
+  if (hasLiveBoard) {
     buildBoard();
     paint();
   } else {
@@ -2907,10 +2912,33 @@ function exitReplay() {
     paint();
   }
 
-  if (rp.source === "result" && S.gameOver) showResult();
-  else if (rp.source === "gameMenu" && S.started && !S.gameOver) openGameMenu();
-  else if (rp.source === "library") openLibrary("games");
-  else if (!S.paused && !S.gameOver) maybeAI();
+  // 按来源恢复承接页，保证底下始终有合法的页面或弹窗（不再落到空棋盘死状态）
+  if (rp.source === "result" && S.gameOver && S.state) {
+    showResult();
+  } else if (rp.source === "gameMenu" && hasLiveBoard && !S.gameOver) {
+    openGameMenu();
+  } else if (rp.source === "library") {
+    if (S.gameOver && S.state && S.started) {
+      // 已结束的对局：结算页垫底，再浮出棋谱库；关闭棋谱库自然回到结算页
+      showResult();
+      openLibrary("games");
+    } else if (hasLiveBoard) {
+      // 对局中途从库复盘：底下就是当前对局棋盘
+      openLibrary("games");
+    } else {
+      // 从主菜单进库复盘：先回干净主菜单垫底，再浮出棋谱库；关库自然回到主菜单
+      goHome();
+      openLibrary("games");
+    }
+  } else if (!hasLiveBoard) {
+    goHome();
+  }
+
+  // 对局未结束且未暂停时恢复计时与电脑回合（避免从库复盘退出后电脑不走）
+  if (S.started && !S.gameOver && !S.paused && !S.replayMode) {
+    startClockLoop();
+    maybeAI();
+  }
 }
 
 function openReplay(rec, source) {

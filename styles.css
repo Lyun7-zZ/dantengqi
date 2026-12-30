@@ -1595,3 +1595,17 @@ body.inHome .stage {
   .settingsCard .fieldRow small { font-size: 10px; }
   .settingsCard .fieldRow input { padding: 6px 6px; font-size: 14px; }
 }
+
+
+/* 结算页按钮纵向分层：避免外层容器带 resultActionRow 横向 flex 把两组按钮挤在一行 */
+.resultStack {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; width: 100%;
+}
+.resultStack > .resultActionRow { width: 100%; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.resultStack > .resultActionRow + .resultActionRow { margin-top: 0; }
+.resultStack .btn { white-space: nowrap; }
+.resultStack > .resultActionRow:first-child .btn { min-width: 118px; }
+.resultBottomDock .resultStack { width: 100%; gap: 8px; }
+.resultBottomDock .resultStack > .resultActionRow .btn { flex: 0 1 auto; min-width: 96px; }
+.resultBottomDock .resultStack > .resultActionRow:first-child .btn { flex: 1 1 0; min-width: 0; }

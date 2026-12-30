@@ -286,6 +286,21 @@ try {
       check(`[${mode}] 困难档 AI 通过 Worker 后台完成应手且不弹后台异常`,
         wkCheck.posts >= 1 && (moveOk === "ai-first" || wkCheck.plies >= 2) && !wkCheck.toastErr, JSON.stringify(wkCheck) + " move=" + moveOk);
       await ev("window.__restoreWkPost?.(); true");
+
+      // 结算按钮纵向分层 + 主菜单→棋谱库→复盘→退出复盘→关库× 不落入空棋盘死状态（用户反馈路径回归）
+      await ev("(()=>{const g=window.__danteng; g.state.winner = g.aiSeat; g.gameOver = true; window.__ui.showResult(); [...document.querySelectorAll('#resultExtraActions button')].find(b=>b.textContent==='保存棋谱')?.click(); return true;})()");
+      await sleep(150);
+      const stackOk = await ev(`(()=>{const rows=[...document.getElementById('resultExtraActions').children].map(r=>r.getBoundingClientRect()); return rows.length>=2 && rows[1].top>=rows[0].bottom-2;})()`);
+      check(`[${mode}] 结算页按钮分组纵向分层不错位`, stackOk === true);
+      await clickCss("#toHome");
+      await clickCss("#menuSlots");
+      await sleep(150);
+      await ev("[...document.querySelectorAll('#libraryOverlay button')].find(b=>b.offsetParent && b.textContent.trim()==='复盘')?.click(); true");
+      await sleep(150);
+      await clickCss('[data-rp="close"]');
+      await clickCss('#libraryOverlay button[aria-label="关闭棋谱库"]');
+      check(`[${mode}] 主菜单进库复盘→退出→关库×后干净回主菜单`,
+        (await ev("document.getElementById('libraryOverlay').hidden && !document.getElementById('homeOverlay').hidden && !window.__danteng.replayMode && !(document.getElementById('turnChip')?.textContent || '').includes('复盘') && document.getElementById('modalBackdrop').hidden && !document.getElementById('appRoot').inert")) === true);
     }
   }
 } catch (e) {
